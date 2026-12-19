@@ -63,7 +63,7 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;background:rad
 <div class="brand">心智记忆星图 <em>V2 · NEURON</em></div><span class="path sub" id="dir"></span>
 <div id="legend"></div>
 <div class="section"><div class="sec-t">当前情绪</div><div id="nowmood" class="nowmood"><div class="sub">读取中…</div></div><div class="vertd" id="verinfo"></div></div>
-<div class="section"><div class="sec-t">第七层 · 情绪分布</div><div id="moods"></div></div>
+<div class="section"><div class="sec-t">第七层 · 情绪分布（近7天）</div><div id="moods"></div></div>
 <div class="hint">关键层已加密，星图只显示条数。<br>数据全在本地，<b>不联网</b>。</div>
 </div>
 <div id="right" class="panel"><div class="sec-t">节点详情</div><div id="detail"><div class="empty"><div class="orb"></div><div class="t">点一个神经元看全文</div><div class="s">拖动旋转 · 滚轮缩放</div></div></div></div>
@@ -576,13 +576,9 @@ function legend(){
 function nowmood(){
   var ms=DATA.mood;if(!ms)ms=[];
   var el=document.getElementById('nowmood');
-  var pick=null;
-  for(var i=0;i<ms.length;i++){
-    var one=ms[i];if(!one)continue;
-    var s=String(one.source);if(!s)s='';
-    if(s!=='auto-turn'){pick=one;break}
-  }
-  if(!pick){if(ms.length>0)pick=ms[0]}
+  // 2026-12-19 修：原来跳过 auto-turn 去找老的非 auto 条目 → 当前情绪显示的是很久以前的事件，时间割裂。
+  // 现在直接取最新一条（recentMoods 已按 createdAt 倒序）。
+  var pick=ms.length>0?ms[0]:null;
   if(!pick){el.innerHTML='<div class="sub">暂无情绪记录</div>';return}
   var col=MOODC[pick.mood];if(!col)col='#ff9ec4';
   var inten=Number(pick.intensity);if(!isFinite(inten))inten=.5;
@@ -590,7 +586,7 @@ function nowmood(){
   var raw=String(pick.text);if(!raw)raw='';
   var txt=raw.replace(/^弱信号·/,'').replace(/^[「"]/,'');
   var at=pick.createdAt;if(!at)at=Date.now();
-  var when=new Date(at).toLocaleString('zh-CN');
+  var when=new Date(at).toLocaleString('zh-CN')+'（'+Math.max(0,Math.round((Date.now()-at)/60000))+' 分钟前）';
   var h='<div><span class="nm-mood" style="color:'+col+'">'+esc(pick.mood)+'</span><span class="nm-int">强度 '+inten.toFixed(2)+'</span></div>';
   h+='<div class="nm-meta">'+when+'<span class="nm-src">'+esc(src)+'</span></div>';
   if(txt)h+='<div class="nm-txt">'+esc(txt)+'</div>';
@@ -603,6 +599,11 @@ function verinfo(){
 }
 function moods(){
   var el=document.getElementById('moods'),ms=DATA.mood||[];
+  // 2026-12-19 修：原来统计的是全历史累计（1000+ 条），新情绪只 +1，看起来永远不变。
+  // 现在只看近 7 天，才跟当前心情对得上。
+  var cut=Date.now()-7*24*3600*1000;
+  var recent=ms.filter(function(m){return (m.createdAt||0)>=cut});
+  if(recent.length)ms=recent;
   if(!ms.length){el.innerHTML='<div class="sub">暂无</div>';return}
   var c={};ms.forEach(function(m){c[m.mood]=(c[m.mood]||0)+1});
   var keys=Object.keys(c).sort(function(a,b){return c[b]-c[a]}).slice(0,8),max=c[keys[0]]||1;
@@ -641,7 +642,8 @@ setInterval(function(){fetch('/dsh-memory/v2/star/data',{cache:'no-store'}).then
   var cChanged=JSON.stringify(d.counts)!==JSON.stringify(DATA.counts);
   var ms=d.mood;if(!ms)ms=[];
   var ds=DATA.mood;if(!ds)ds=[];
-  var sig=function(a){var first=a[0];if(!first)return '|'+a.length;var id=first.id?first.id:'';return id+'|'+a.length};
+  // 2026-12-19：签名带上最新一条的 createdAt/intensity，心情一变就刷新页面。
+  var sig=function(a){var first=a[0];if(!first)return '|'+a.length;var id=first.id?first.id:'';return id+'|'+a.length+'|'+(first.createdAt||0)+'|'+(first.intensity||0)};
   var mChanged=sig(ms)!==sig(ds);
   if(cChanged){location.reload();return}
   if(mChanged)location.reload();
