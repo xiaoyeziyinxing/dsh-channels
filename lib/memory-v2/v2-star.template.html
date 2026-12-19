@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>心智记忆星图 · v2</title>
+<style>
+:root{--bg:#060a18;--fg:#eaf0ff;--dim:#94a4cc;--line:rgba(150,175,255,.14);--glass:rgba(13,19,42,.74);--accent:#8ab4ff;--warm:#ff9ec4}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:13px/1.6 system-ui,"Microsoft YaHei",sans-serif;overflow:hidden}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 28% 18%,rgba(74,98,190,.20),transparent 58%),radial-gradient(ellipse at 76% 74%,rgba(158,72,140,.14),transparent 60%)}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:grab}
+#cv.drag{cursor:grabbing}
+.panel{position:fixed;background:var(--glass);border:1px solid var(--line);border-radius:16px;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 12px 40px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.04)}
+#left{left:18px;top:18px;bottom:18px;width:256px;padding:16px 14px;overflow:auto}
+#right{right:18px;top:18px;bottom:18px;width:308px;padding:16px;overflow:auto}
+#top{left:50%;transform:translateX(-50%);top:18px;padding:9px 22px;border-radius:999px;display:flex;align-items:center;gap:10px;white-space:nowrap}
+.brand{font-size:15px;font-weight:700;letter-spacing:.5px;margin:0 0 2px}
+.brand em{font-style:normal;font-size:10px;color:var(--dim);font-weight:500;margin-left:6px;letter-spacing:1px}
+.sub{color:var(--dim);font-size:11px;line-height:1.5}
+.path{display:block;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;color:#6f80ab;margin-bottom:12px}
+.section{margin-top:16px;padding-top:12px;border-top:1px solid rgba(150,175,255,.09)}
+.section:first-of-type{border-top:0;margin-top:10px;padding-top:0}
+.sec-t{font-size:10px;letter-spacing:2px;color:#7f90bd;text-transform:uppercase;margin-bottom:8px;font-weight:700}
+.chip{display:flex;align-items:center;gap:9px;padding:5px 8px;margin:2px 0;border-radius:9px;cursor:pointer;user-select:none;transition:background .15s,opacity .15s}
+.chip:hover{background:rgba(140,165,235,.10)}
+.chip.off{opacity:.28}
+.dot{width:8px;height:8px;border-radius:50%;flex:none;box-shadow:0 0 9px currentColor}
+.cnt{margin-left:auto;font-size:11px;color:#a9b8e2;background:rgba(140,165,235,.10);padding:1px 7px;border-radius:999px;min-width:26px;text-align:center}
+.bar-row{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:11px;cursor:pointer;border-radius:6px;padding:1px 3px;transition:opacity .15s,background .15s}
+.bar-row:hover{background:rgba(140,165,235,.08)}
+.bar-row.off{opacity:.3}
+.bar-row .nm{width:40px;flex:none;color:#c3cdea;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar{flex:1;height:4px;border-radius:999px;background:rgba(150,175,255,.10);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:999px;opacity:.85}
+.bar-row .n{width:24px;text-align:right;color:var(--dim);font-size:10px}
+.big{font-size:26px;font-weight:800;letter-spacing:.5px;background:linear-gradient(100deg,#fff,#a9c6ff 55%,#ffb6d4);-webkit-background-clip:text;background-clip:text;color:transparent;line-height:1}
+.hint{color:#7e8fb8;font-size:10.5px;line-height:1.7;margin-top:12px}
+.hint b{color:#b9c8ee;font-weight:600}
+.node{padding:11px 12px;margin:0 0 10px;border-radius:11px;background:rgba(255,255,255,.045);border:1px solid rgba(150,175,255,.10);border-left:3px solid var(--c)}
+.node .txt{font-size:13px;line-height:1.7;word-break:break-word;max-height:190px;overflow:auto}
+.m{color:var(--dim);font-size:10.5px;margin-top:6px}
+.tag{display:inline-block;padding:2px 8px;margin:4px 4px 0 0;border-radius:999px;background:rgba(140,165,235,.13);font-size:10px;color:#c0cdfa;border:1px solid rgba(150,175,255,.08)}
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:220px;color:var(--dim)}
+.orb{width:64px;height:64px;border-radius:50%;margin-bottom:14px;background:radial-gradient(circle at 35% 32%,#8ab4ff,#4a63b8 45%,rgba(30,40,90,.1) 72%);box-shadow:0 0 32px rgba(110,150,255,.28);opacity:.8;animation:float 4s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.empty .t{font-size:12px;color:#c2cfef}
+.empty .s{font-size:10px;margin-top:6px}
+#tip{position:fixed;display:none;z-index:9;pointer-events:none;max-width:340px;padding:7px 11px;border-radius:9px;background:rgba(10,15,34,.94);border:1px solid var(--line);box-shadow:0 6px 24px rgba(0,0,0,.5);font-size:11px;color:#dfe8ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tip .dot{display:inline-block;margin-right:7px;vertical-align:middle}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-thumb{background:rgba(140,165,235,.22);border-radius:3px}
+::-webkit-scrollbar-track{background:transparent}
+  .nowmood{padding:12px 13px;border-radius:12px;background:linear-gradient(135deg,rgba(255,158,196,.10),rgba(138,180,255,.08));border:1px solid rgba(255,158,196,.22)}
+  .nowmood .nm-mood{font-size:22px;font-weight:800;line-height:1.2}
+  .nowmood .nm-int{font-size:11px;color:var(--dim);margin-left:6px}
+  .nowmood .nm-txt{font-size:11px;color:#c8d4f4;margin-top:7px;line-height:1.6;word-break:break-word}
+  .nowmood .nm-meta{font-size:10px;color:#7e8fb8;margin-top:7px}
+  .nowmood .nm-src{display:inline-block;padding:1px 7px;border-radius:999px;background:rgba(140,165,235,.14);font-size:10px;color:#b9c8ee;margin-left:6px}
+  .vertd{font-size:10px;color:#6f80ab;text-align:center;margin-top:5px}
+</style></head><body>
+<canvas id="cv"></canvas>
+<div id="tip"></div>
+<div id="top" class="panel"><span class="big" id="total">0</span><span class="sub" id="totalsub">个神经元 · 拖拽旋转 / 滚轮缩放 / 悬停看内容</span></div>
+<div id="left" class="panel">
+<div class="brand">心智记忆星图 <em>V2 · NEURON</em></div><span class="path sub" id="dir"></span>
+<div id="legend"></div>
+<div class="section"><div class="sec-t">当前情绪</div><div id="nowmood" class="nowmood"><div class="sub">读取中…</div></div><div class="vertd" id="verinfo"></div></div>
+<div class="section"><div class="sec-t">第七层 · 情绪分布</div><div id="moods"></div></div>
+<div class="hint">关键层已加密，星图只显示条数。<br>数据全在本地，<b>不联网</b>。</div>
+</div>
+<div id="right" class="panel"><div class="sec-t">节点详情</div><div id="detail"><div class="empty"><div class="orb"></div><div class="t">点一个神经元看全文</div><div class="s">拖动旋转 · 滚轮缩放</div></div></div></div>
+<script>
+var DATA = __DATA__;
+var cv=document.getElementById('cv'),cx=cv.getContext('2d',{alpha:false}),tip=document.getElementById('tip');
+var DPR=Math.min(2,Math.max(1,window.devicePixelRatio||1));
+var W=0,H=0,Hc=0,rot=0.6,tilt=-0.26,zoom=1,drag=false,px=0,py=0;
+var nodes=[],edgesG=[],sel=null,hover=null,hidden={},_fit=1,_rmax=1;
+var PX=null,PY=null,PR=null,PZ=null,PA=null,PV=null,ORD=[],_radii=[];
+var TIERS=[['shallow','浅层','近期'],['surface','表层','长时间'],['deep','深层','较久'],['short','短期','短期约定/工作'],['long','长期','长期约定/工作'],['key','关键','加密']];
+var DOMS=[['emotional','情感记忆',['#ff9ec4','#ff85ae','#f0709a','#ffb59b','#ff9a76','#c96f92']],['work','工作记忆',['#8fc4ff','#5fa9ff','#4a8fe8','#9ce0ff','#6fd8d0','#5f81bd']]];
+var COL={},NAME={};
+DOMS.forEach(function(d){TIERS.forEach(function(t,i){var k=d[0]+'/'+t[0];COL[k]=d[2][i];NAME[k]=d[1]+' · '+t[1];})});
+var MOODC={'平静':'#9fb0dc','期待':'#ffcf6b','担心':'#c79cff','惦记':'#ff9ec4','别扭':'#ffab82','寂寞':'#84a3ff','好奇':'#8fe3d0','安心':'#9ce6a8','开心':'#ffd166','感动':'#ffb3d9','羡慕':'#b8e986','心疼':'#ff85ae','闷':'#94a4cc','害羞':'#ffabc7','委屈':'#d59bff','满足':'#ffd98a','温暖':'#ffb59b','疲惫':'#a6a0d8','释然':'#8fe0c4','平和':'#9fb0dc','失落':'#8f9ac9','激动':'#ff9a76'};
+var MOODLIST=['平静','期待','担心','惦记','别扭','寂寞','好奇','安心','开心','感动','羡慕','心疼','闷','害羞','委屈','满足','温暖','疲惫','释然','平和','失落','激动'];
+COL.mood='#ff9ec4';NAME.mood='第七层 · 情感记忆';
+
+// ── 发光精灵（按颜色缓存，避免逐帧建渐变） ──
+var SPR={};
+function hexA(hex,a){
+  var r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);
+  return 'rgba('+r+','+g+','+b+','+a+')';
+}
+function spr(col){
+  if(SPR[col])return SPR[col];
+  var s=64,c=document.createElement('canvas');c.width=s;c.height=s;
+  var g=c.getContext('2d');
+  var rg=g.createRadialGradient(s/2,s/2,0,s/2,s/2,s/2);
+  rg.addColorStop(0,'rgba(255,255,255,.92)');
+  rg.addColorStop(.10,hexA(col,1));
+  rg.addColorStop(.30,hexA(col,.52));
+  rg.addColorStop(.62,hexA(col,.14));
+  rg.addColorStop(1,hexA(col,0));
+  g.fillStyle=rg;g.beginPath();g.arc(s/2,s/2,s/2,0,6.283);g.fill();
+  SPR[col]=c;return c;
+}
+function h(n){var x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)}
+function cl(v,a,b){return v<a?a:(v>b?b:v)}
+
+// ── 布局：情绪按类型聚簇，簇内按时间由内向外，久远的往下沉 ──
+function buildNodes(){
+  var all=[],now=Date.now();
+  var moods=(DATA.mood||[]).slice();
+  var byM={},order=[];
+  moods.forEach(function(mo,i){
+    var k=String(mo.mood||'未标注');
+    if(!byM[k]){byM[k]=[];order.push(k)}
+    byM[k].push(mo);
+  });
+  order.sort(function(a,b){return byM[b].length-byM[a].length});
+  var nc=order.length;
+  if(!nc){nodes=[];return finishBuild()}
+
+  // 1) 每个情绪一簇：半径随条数增长
+  var cl2=[];
+  var avgN=moods.length/nc;
+  order.forEach(function(k,ci){
+    var arr=byM[k].slice();
+    arr.sort(function(a,b){return (a.createdAt||0)-(b.createdAt||0)});
+    cl2.push({k:k,arr:arr,ci:ci,cr:16+Math.sqrt(arr.length)*5.6,n:arr.length});
+  });
+  // 2) 初位置：斐波那契球面，大簇放外圈
+  var R0=150+Math.sqrt(moods.length)*3.6;
+  cl2.forEach(function(c,ci){
+    var gy=1-(ci+.5)*2/nc, gr=Math.sqrt(Math.max(0,1-gy*gy)), ga=ci*2.399963229728653;
+    var rr=R0*(.58+.44*Math.sqrt(c.n/Math.max(1,avgN)));
+    c.x=Math.cos(ga)*gr*rr; c.y=gy*rr*.62; c.z=Math.sin(ga)*gr*rr;
+  });
+  // 3) 松弛：把互相重叠的簇推开，保留整体球形
+  for(var it=0;it<260;it++){
+    var moved=0;
+    for(var i=0;i<nc;i++){
+      for(var j=i+1;j<nc;j++){
+        var A=cl2[i],B=cl2[j];
+        var dx=B.x-A.x,dy=B.y-A.y,dz=B.z-A.z;
+        var d=Math.sqrt(dx*dx+dy*dy+dz*dz)||.001;
+        var want=A.cr+B.cr+16;
+        if(d<want){
+          var push=(want-d)*.5/d;
+          A.x-=dx*push;A.y-=dy*push;A.z-=dz*push;
+          B.x+=dx*push;B.y+=dy*push;B.z+=dz*push;
+          moved++;
+        }
+      }
+    }
+    // 轻微回拉，避免整体被推散
+    for(var q=0;q<nc;q++){
+      var c=cl2[q],r=Math.sqrt(c.x*c.x+c.y*c.y+c.z*c.z)||.001;
+      var want2=R0*(.72+.52*Math.sqrt(c.n/Math.max(1,avgN)));
+      var f=(want2-r)*.012;
+      c.x+=c.x/r*f;c.y+=c.y/r*f;c.z+=c.z/r*f;
+    }
+    if(!moved&&it>40)break;
+  }
+  var moodOuter=0;
+  cl2.forEach(function(c){
+    var r=Math.sqrt(c.x*c.x+c.y*c.y+c.z*c.z)+c.cr;
+    if(r>moodOuter)moodOuter=r;
+  });
+
+  // 4) 簇内落点：老的在核心，新的在外缘；久远的下沉变暗
+  cl2.forEach(function(c){
+    var ci=c.ci,n=c.n;
+    for(var idx=0;idx<n;idx++){
+      var mo=c.arr[idx];
+      var f=(idx+.5)/n;
+      var rad=c.cr*(.18+.82*Math.pow(f,.60));
+      var ph=Math.acos(cl(1-2*((idx+.5)/n),-1,1));
+      var th=idx*2.399963229728653+ci*1.71;
+      var jx=(h(idx*3.1+ci*17)-.5)*c.cr*.20;
+      var jy=(h(idx*1.7+ci*29)-.5)*c.cr*.20;
+      var jz=(h(idx*2.3+ci*41)-.5)*c.cr*.20;
+      var lx=Math.sin(ph)*Math.cos(th)*rad+jx;
+      var ly=Math.cos(ph)*rad*.80+jy;
+      var lz=Math.sin(ph)*Math.sin(th)*rad+jz;
+      var age=(now-(mo.createdAt||now))/86400000;
+      if(age<0)age=0;
+      var rec=Math.exp(-age/48);
+      var inten=Number(mo.intensity);if(!isFinite(inten))inten=.5;
+      inten=cl(inten,0,1);
+      var sink=cl(age/150,0,1)*64;
+      all.push({
+        it:{id:mo.id||('mood-'+idx),text:mo.text||mo.mood,mood:mo.mood,createdAt:mo.createdAt,
+            intensity:mo.intensity,source:mo.source,keywords:mo.keywords||[],_mood:1},
+        _layer:'mood',_mt:'moodtype:'+c.k,_color:MOODC[c.k]||'#ff9ec4',
+        _x:c.x+lx,_y:c.y+ly-sink,_z:c.z+lz,
+        _size:1.55+inten*3.2,_a0:.42+inten*.34+rec*.22,
+        _ph:h(idx*5.3+ci*7.7)*6.283
+      });
+    }
+  });
+
+  // 十二层记忆：从情绪团外缘往外辐射的纤维，不与情绪簇打架
+  var per=[],totalL=0;
+  DOMS.forEach(function(d,di){TIERS.forEach(function(t,ti){
+    var arr=(DATA.layers[d[0]]||{})[t[0]]||[];
+    per.push({d:d,t:t,arr:arr,li:di*6+ti});
+    totalL+=arr.length;
+  })});
+  var capL=430,slot=0;
+  var inner=moodOuter+34;
+  per.forEach(function(p){
+    var arr=p.arr,cnt=arr.length;
+    if(!cnt)return;
+    var keep=Math.min(cnt,Math.max(3,Math.round(capL*cnt/Math.max(1,totalL))));
+    var step=cnt/keep;
+    var li=p.li;
+    var gy=1-(li+.5)*2/12, gr=Math.sqrt(Math.max(0,1-gy*gy)), ga=li*2.399963229728653;
+    var ux=Math.cos(ga)*gr, uy=gy*.78, uz=Math.sin(ga)*gr;
+    var ul=Math.sqrt(ux*ux+uy*uy+uz*uz)||1;ux/=ul;uy/=ul;uz/=ul;
+    for(var i=0;i<keep;i++){
+      var idx=Math.min(cnt-1,Math.floor(i*step));
+      var it=arr[idx];
+      var t=(i+.5)/keep;
+      var along=inner+t*72;
+      var jr=16+h(idx*3.7+li*13)*44;
+      var ja=h(idx*1.9+li*23)*6.283;
+      var jb=Math.acos(cl(1-2*h(idx*4.3+li*31),-1,1));
+      var nx=Math.cos(ja)*Math.sin(jb),ny=Math.cos(jb),nz=Math.sin(ja)*Math.sin(jb);
+      var dot=nx*ux+ny*uy+nz*uz;
+      nx-=ux*dot;ny-=uy*dot;nz-=uz*dot;
+      var nl=Math.sqrt(nx*nx+ny*ny+nz*nz)||1;nx/=nl;ny/=nl;nz/=nl;
+      var imp=Number(it.importance);if(!isFinite(imp))imp=.5;imp=cl(imp,0,1);
+      slot++;
+      all.push({
+        it:it,_layer:p.d[0]+'/'+p.t[0],_mt:null,
+        _color:COL[p.d[0]+'/'+p.t[0]],
+        _x:ux*along+nx*jr,_y:uy*along+ny*jr,_z:uz*along+nz*jr,
+        _size:.95+imp*1.75,_a0:.28+imp*.34,
+        _ph:h(slot*7.1)*6.283
+      });
+    }
+  });
+  nodes=all;
+  finishBuild();
+}
+function finishBuild(){
+  // 重心归零，避免整体偏在画面一角
+  var cx0=0,cy0=0,cz0=0,N0=nodes.length;
+  if(N0){
+    nodes.forEach(function(n){cx0+=n._x;cy0+=n._y;cz0+=n._z});
+    cx0/=N0;cy0/=N0;cz0/=N0;
+    nodes.forEach(function(n){n._x-=cx0;n._y-=cy0;n._z-=cz0});
+  }
+  var m=0;
+  var rs=[];
+  nodes.forEach(function(n){
+    var r=Math.sqrt(n._x*n._x+n._y*n._y+n._z*n._z);
+    rs.push(r);
+    if(r>m)m=r;
+  });
+  rs.sort(function(a,b){return a-b});
+  _radii=rs;
+  _rmax=Math.max(1,m);
+  var N=nodes.length;
+  PX=new Float32Array(N);PY=new Float32Array(N);PR=new Float32Array(N);
+  PZ=new Float32Array(N);PA=new Float32Array(N);PV=new Uint8Array(N);
+  ORD=new Array(N);
+  for(var i=0;i<N;i++)ORD[i]=i;
+  buildEdges();
+  initPulse();
+}
+function fitView(){
+  var side=Math.min(W*.30,470*DPR);
+  var availW=Math.max(280*DPR,W-2*side);
+  var availH=Math.max(260*DPR,H-160*DPR);
+  // 用 p92 半径取景，让少量极远纤维飘出画外而不是把主体压小
+  var rr=_radii;
+  var n=rr.length;
+  var ref=n?rr[Math.min(n-1,Math.floor(n*.92))]:_rmax;
+  if(ref<60)ref=Math.max(60,_rmax);
+  var R=Math.max(_rmax*.55,ref*.95);
+  _fit=Math.min(availW/(2*R*.92),availH/(2*R*.92));
+}
+
+// ── 连线：一次性建图（k 近邻 + 空间哈希），之后每帧只投影 ──
+function buildEdges(){
+  var cell=128,grid={};
+  var i,j,n;
+  function gk(x,y,z){return Math.floor(x/cell)+'_'+Math.floor(y/cell)+'_'+Math.floor(z/cell)}
+  for(i=0;i<nodes.length;i++){var n0=nodes[i];var k=gk(n0._x,n0._y,n0._z);if(!grid[k])grid[k]=[];grid[k].push(i)}
+  var seen={},E=[];
+  function add(a,b,thr){
+    if(a===b)return;
+    var lo=a<b?a:b,hi=a<b?b:a,kk=lo+'-'+hi;
+    if(seen[kk])return;
+    var A=nodes[lo],B=nodes[hi];
+    var dx=A._x-B._x,dy=A._y-B._y,dz=A._z-B._z;
+    var d=Math.sqrt(dx*dx+dy*dy+dz*dz);
+    if(d>thr)return;
+    seen[kk]=1;
+    E.push({a:lo,b:hi,w:1-d/thr});
+  }
+  function near(idx,thr,maxN,sameLayer){
+    var n0=nodes[idx],cx0=Math.floor(n0._x/cell),cy0=Math.floor(n0._y/cell),cz0=Math.floor(n0._z/cell);
+    var cand=[];
+    for(var dx=-1;dx<=1;dx++)for(var dy=-1;dy<=1;dy++)for(var dz=-1;dz<=1;dz++){
+      var arr=grid[(cx0+dx)+'_'+(cy0+dy)+'_'+(cz0+dz)];
+      if(!arr)continue;
+      for(var q=0;q<arr.length;q++){
+        var o=arr[q];
+        if(o===idx)continue;
+        if(sameLayer&&nodes[o]._layer!==n0._layer)continue;
+        var ddx=nodes[o]._x-n0._x,ddy=nodes[o]._y-n0._y,ddz=nodes[o]._z-n0._z;
+        var dd=Math.sqrt(ddx*ddx+ddy*ddy+ddz*ddz);
+        if(dd<=thr)cand.push([dd,o]);
+      }
+    }
+    cand.sort(function(x,y){return x[0]-y[0]});
+    for(var w=0;w<Math.min(maxN,cand.length);w++)add(idx,cand[w][1],thr);
+  }
+  var moodIdx=[],layerIdx=[];
+  for(i=0;i<nodes.length;i++){(nodes[i]._layer==='mood'?moodIdx:layerIdx).push(i)}
+  for(i=0;i<moodIdx.length;i++)near(moodIdx[i],158,4,false);
+  for(i=0;i<layerIdx.length;i++)near(layerIdx[i],124,3,true);
+  // 纤维挂到最近的神经元上
+  for(i=0;i<layerIdx.length;i+=3){
+    var n1=nodes[layerIdx[i]],cx1=Math.floor(n1._x/cell),cy1=Math.floor(n1._y/cell),cz1=Math.floor(n1._z/cell);
+    var best=-1,bd=1e9;
+    for(var dx2=-2;dx2<=2;dx2++)for(var dy2=-2;dy2<=2;dy2++)for(var dz2=-2;dz2<=2;dz2++){
+      var arr2=grid[(cx1+dx2)+'_'+(cy1+dy2)+'_'+(cz1+dz2)];
+      if(!arr2)continue;
+      for(var q2=0;q2<arr2.length;q2++){
+        var o2=arr2[q2];if(nodes[o2]._layer!=='mood')continue;
+        var ex=nodes[o2]._x-n1._x,ey=nodes[o2]._y-n1._y,ez=nodes[o2]._z-n1._z;
+        var ed=Math.sqrt(ex*ex+ey*ey+ez*ez);
+        if(ed<bd){bd=ed;best=o2}
+      }
+    }
+    if(best>=0&&bd<250)add(layerIdx[i],best,250);
+  }
+  // 按颜色 + 亮度分桶，每桶一次 stroke
+  var groups={},keys=[];
+  for(i=0;i<E.length;i++){
+    var e=E[i],A=nodes[e.a],B=nodes[e.b];
+    var col;
+    if(A._layer==='mood')col=A._color;
+    else if(A._layer===B._layer)col=COL[A._layer]||'#94a4cc';
+    else col=A._color||'#94a4cc';
+    var bkt=e.w>.60?0:(e.w>.30?1:2);
+    var gkey=col+'|'+bkt;
+    if(!groups[gkey]){groups[gkey]={c:col,a:[.44,.26,.13][bkt],e:[]};keys.push(gkey)}
+    groups[gkey].e.push(e);
+  }
+  edgesG=[];
+  for(i=0;i<keys.length;i++)edgesG.push(groups[keys[i]]);
+}
+function hiddenNode(n){return !!(hidden[n._layer]||(n._mt&&hidden[n._mt]))}
+
+// ── 背景 ──
+function backdrop(){
+  var g=cx.createRadialGradient(W/2,H*.48,0,W/2,H*.48,Math.max(W,H)*.74);
+  g.addColorStop(0,'rgba(30,44,96,.50)');
+  g.addColorStop(.52,'rgba(13,20,50,.20)');
+  g.addColorStop(1,'rgba(4,7,18,0)');
+  cx.fillStyle=g;cx.fillRect(0,0,W,H);
+  cx.fillStyle='#cfe0ff';
+  for(var i=0;i<150;i++){
+    cx.globalAlpha=.04+h(i*2.9+50)*.17;
+    var r=(.4+h(i*4.1)*.9)*DPR;
+    cx.fillRect(h(i*1.7)*W,h(i*2.3+17)*H,r,r);
+  }
+  cx.globalAlpha=1;
+}
+var PULSE=[];
+function initPulse(){
+  PULSE=[];
+  for(var i=0;i<46;i++){
+    PULSE.push({g:Math.floor(h(i*3.3)*edgesG.length),e:Math.floor(h(i*7.7)*20),t:h(i*11.1),s:.5+h(i*5.5)*1.3});
+  }
+}
+function draw(){
+  if(!W)return;
+  fitView();
+  var t=performance.now()*.001;
+  cx.setTransform(1,0,0,1,0,0);
+  cx.globalCompositeOperation='source-over';
+  cx.clearRect(0,0,W,H);
+  backdrop();
+
+  var ca=Math.cos(rot),sa=Math.sin(rot),ct=Math.cos(tilt),st=Math.sin(tilt);
+  var focal=1900,base=zoom*_fit,N=nodes.length;
+  for(var i=0;i<N;i++){
+    var n=nodes[i];
+    if(hiddenNode(n)){PV[i]=0;continue}
+    PV[i]=1;
+    var dr=Math.sin(t*.55+n._ph)*2.4;
+    var x1=(n._x+Math.cos(n._ph*1.7)*dr);
+    var y1=(n._y+Math.sin(n._ph*2.1)*dr*.7);
+    var z1=(n._z+Math.sin(n._ph*1.3)*dr);
+    var rx=x1*ca-z1*sa, rz=x1*sa+z1*ca;
+    var ry=y1*ct-rz*st, rz2=y1*st+rz*ct;
+    var f=focal/(focal+rz2);
+    var s=base*f;
+    PX[i]=W/2+rx*s;
+    PY[i]=Hc+ry*s;
+    PZ[i]=rz2;
+    var fog=.40+.60*(1-(rz2+_rmax)/(2*_rmax));
+    if(fog<.26)fog=.26;if(fog>1)fog=1;
+    var pulse=.74+.26*Math.sin(t*1.5+n._ph*6.283);
+    PR[i]=n._size*s*pulse;
+    PA[i]=n._a0*fog*(.80+.20*Math.sin(t*.9+n._ph*3.1));
+  }
+
+  // 突触
+  cx.globalCompositeOperation='lighter';
+  cx.lineWidth=Math.max(.6,.75*DPR);
+  var glow=.86+.14*Math.sin(t*.7);
+  for(var g=0;g<edgesG.length;g++){
+    var grp=edgesG[g],ee=grp.e;
+    cx.strokeStyle=grp.c;
+    cx.globalAlpha=grp.a*glow;
+    cx.beginPath();
+    for(var q=0;q<ee.length;q++){
+      var ed=ee[q],a=ed.a,b=ed.b;
+      if(!PV[a]||!PV[b])continue;
+      cx.moveTo(PX[a],PY[a]);
+      cx.lineTo(PX[b],PY[b]);
+    }
+    cx.stroke();
+  }
+
+  // 深度排序后画节点
+  ORD.sort(function(a,b){return PZ[a]-PZ[b]});
+  for(var o=0;o<N;o++){
+    var idx=ORD[o];
+    if(!PV[idx])continue;
+    var nd=nodes[idx],r=PR[idx];
+    if(r<.35)r=.35;
+    var d=r*9.2;
+    cx.globalAlpha=cl(PA[idx],0,1);
+    cx.drawImage(spr(nd._color),PX[idx]-d*.5,PY[idx]-d*.5,d,d);
+  }
+
+  // 沿突触跑的信号
+  cx.fillStyle='#eaf2ff';
+  for(var p=0;p<PULSE.length;p++){
+    var pu=PULSE[p];pu.t+=.006*pu.s;
+    if(pu.t>1){pu.t=0;pu.g=Math.floor(Math.random()*edgesG.length);pu.e=Math.floor(Math.random()*Math.max(1,edgesG[pu.g].e.length))}
+    var eg=edgesG[pu.g];if(!eg)continue;
+    var edge=eg.e[pu.e%eg.e.length];if(!edge)continue;
+    if(!PV[edge.a]||!PV[edge.b])continue;
+    var mx=PX[edge.a]+(PX[edge.b]-PX[edge.a])*pu.t;
+    var my=PY[edge.a]+(PY[edge.b]-PY[edge.a])*pu.t;
+    var rr=(1.1+1.6*Math.sin(pu.t*3.14159))*DPR;
+    cx.globalAlpha=.55*Math.sin(pu.t*3.14159);
+    cx.beginPath();cx.arc(mx,my,rr,0,6.283);cx.fill();
+  }
+  cx.globalAlpha=1;
+  cx.globalCompositeOperation='source-over';
+
+  // 选中 / 悬停高亮
+  var mark=sel?sel.it.id:null;
+  if(sel||hover){
+    var target=hover||sel;
+    var ti=-1;
+    for(var k2=0;k2<N;k2++){if(nodes[k2]===target){ti=k2;break}}
+    if(ti>=0&&PV[ti]){
+      var hc=target._color||COL[target._layer]||'#94a4cc';
+      cx.strokeStyle=hc;
+      cx.globalAlpha=.9;
+      cx.lineWidth=1.3*DPR;
+      cx.beginPath();cx.arc(PX[ti],PY[ti],PR[ti]+5*DPR,0,6.283);cx.stroke();
+      if(sel&&target===sel){
+        var pl=(Date.now()%1700)/1700;
+        cx.globalAlpha=.8-pl*.6;
+        cx.beginPath();cx.arc(PX[ti],PY[ti],PR[ti]+(6+pl*14)*DPR,0,6.283);cx.stroke();
+      }
+      cx.globalAlpha=1;
+    }
+  }
+  // 标签（最近的一条记忆）
+  if(sel){
+    for(var k3=0;k3<N;k3++){
+      if(nodes[k3].it.id===mark&&PV[k3]){
+        var tx=String(sel.it.mood||NAME[sel._layer]||'');
+        cx.fillStyle='rgba(234,242,255,.9)';
+        cx.font=(11*DPR)+'px system-ui,sans-serif';
+        cx.textAlign='center';
+        cx.fillText(tx,PX[k3],PY[k3]-PR[k3]-9*DPR);
+        break;
+      }
+    }
+  }
+}
+function pick(e){
+  var x=e.clientX*DPR,y=e.clientY*DPR,hit=null,bd=1e9;
+  for(var i=0;i<nodes.length;i++){
+    if(!PV[i])continue;
+    var dd=Math.hypot(PX[i]-x,PY[i]-y);
+    if(dd<Math.max(14*DPR,PR[i]+8*DPR)&&dd<bd){bd=dd;hit=nodes[i]}
+  }
+  return hit;
+}
+function resize(){
+  W=cv.width=Math.floor(innerWidth*DPR);
+  H=cv.height=Math.floor(innerHeight*DPR);
+  Hc=H*.52;
+  cv.style.width=innerWidth+'px';cv.style.height=innerHeight+'px';
+  fitView();draw();
+}
+addEventListener('resize',resize);
+cv.addEventListener('mousedown',function(e){drag=true;px=e.clientX;py=e.clientY;cv.classList.add('drag')});
+addEventListener('mouseup',function(){drag=false;cv.classList.remove('drag')});
+addEventListener('mousemove',function(e){
+  if(drag){
+    rot+=(e.clientX-px)*.006;
+    tilt=Math.max(-1.25,Math.min(1.25,tilt+(e.clientY-py)*.004));
+    px=e.clientX;py=e.clientY;tip.style.display='none';hover=null;draw();return;
+  }
+  var n=pick(e);hover=n;cv.style.cursor=n?'pointer':'grab';
+  if(n&&!sel){
+    var t=String(n.it.text||n.it.mood||'');
+    if(t.length>44)t=t.slice(0,44)+'…';
+    var col=n._color||COL[n._layer];
+    tip.innerHTML='<span class="dot" style="color:'+col+';background:'+col+'"></span>'+esc(t);
+    tip.style.display='block';
+    tip.style.left=Math.min(e.clientX+16,innerWidth-360)+'px';
+    tip.style.top=Math.min(e.clientY+16,innerHeight-50)+'px';
+  }else tip.style.display='none';
+});
+cv.addEventListener('mouseleave',function(){hover=null;tip.style.display='none'});
+cv.addEventListener('wheel',function(e){
+  e.preventDefault();
+  zoom=Math.max(.4,Math.min(3.4,zoom*(e.deltaY>0?.92:1.087)));
+  tip.style.display='none';draw();
+},{passive:false});
+cv.addEventListener('click',function(e){var hit=pick(e);tip.style.display='none';showDetail(hit)});
+function esc(s){return String(s==null?'':s).replace(/[&<>]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;'}[c]})}
+function showDetail(n){
+  sel=n;
+  var d=document.getElementById('detail');
+  if(!n){d.innerHTML='<div class="empty"><div class="orb"></div><div class="t">点一个神经元看全文</div><div class="s">拖动旋转 · 滚轮缩放</div></div>';draw();return}
+  var it=n.it,col=n._color||COL[n._layer];
+  var h='<div class="node" style="border-color:'+col+'"><div class="txt">'+esc(it.text)+'</div>';
+  h+='<div class="m">'+NAME[n._layer]+' · '+new Date(it.createdAt||Date.now()).toLocaleString('zh-CN')+'</div>';
+  if(it._mood){
+    var iv=Number(it.intensity);if(!isFinite(iv))iv=.5;
+    h+='<div class="m">第七层 · 情感记忆 · 情绪：'+esc(it.mood)+' · 强度 '+iv.toFixed(2)+'</div>';
+    if(it.source)h+='<div class="m">来源：'+esc(it.source)+'</div>';
+  }else if(it.mood)h+='<div class="m">当时心情：'+esc(it.mood)+'</div>';
+  if(it.encrypted)h+='<div class="m">🔒 加密保存，用时才取</div>';
+  if(!it._mood&&it.keywords&&it.keywords.length)h+='<div>'+it.keywords.slice(0,10).map(function(k){return '<span class="tag">'+esc(k)+'</span>'}).join('')+'</div>';
+  h+='</div>';
+  d.innerHTML=h;draw();
+}
+function legend(){
+  var el=document.getElementById('legend'),h='';
+  DOMS.forEach(function(d){
+    h+='<div class="section"><div class="sec-t">'+d[1]+'</div>';
+    TIERS.forEach(function(t){
+      var k=d[0]+'/'+t[0],n=(DATA.counts[d[0]]||{})[t[0]]||0;
+      h+='<div class="chip" data-k="'+k+'"><span class="dot" style="color:'+COL[k]+';background:'+COL[k]+'"></span><span>'+t[1]+' <span class="sub">'+t[2]+'</span></span><span class="cnt">'+n+'</span></div>';
+    });
+    h+='</div>';
+  });
+  h+='<div class="section"><div class="sec-t">第七层 · 情感记忆</div><div class="chip" data-k="mood"><span class="dot" style="color:#ff9ec4;background:#ff9ec4"></span><span>情绪神经元 <span class="sub">按情绪聚簇</span></span><span class="cnt">'+(DATA.mood||[]).length+'</span></div></div>';
+  el.innerHTML=h;
+  Array.prototype.forEach.call(el.querySelectorAll('.chip'),function(c){
+    c.onclick=function(){
+      var k=c.getAttribute('data-k');
+      if(hidden[k]){delete hidden[k];c.classList.remove('off')}
+      else{hidden[k]=1;c.classList.add('off')}
+      if(sel&&sel._layer===k)showDetail(null);
+      draw();
+    };
+  });
+}
+function nowmood(){
+  var ms=DATA.mood;if(!ms)ms=[];
+  var el=document.getElementById('nowmood');
+  var pick=null;
+  for(var i=0;i<ms.length;i++){
+    var one=ms[i];if(!one)continue;
+    var s=String(one.source);if(!s)s='';
+    if(s!=='auto-turn'){pick=one;break}
+  }
+  if(!pick){if(ms.length>0)pick=ms[0]}
+  if(!pick){el.innerHTML='<div class="sub">暂无情绪记录</div>';return}
+  var col=MOODC[pick.mood];if(!col)col='#ff9ec4';
+  var inten=Number(pick.intensity);if(!isFinite(inten))inten=.5;
+  var src=String(pick.source);if(!src)src='未知';
+  var raw=String(pick.text);if(!raw)raw='';
+  var txt=raw.replace(/^弱信号·/,'').replace(/^[「"]/,'');
+  var at=pick.createdAt;if(!at)at=Date.now();
+  var when=new Date(at).toLocaleString('zh-CN');
+  var h='<div><span class="nm-mood" style="color:'+col+'">'+esc(pick.mood)+'</span><span class="nm-int">强度 '+inten.toFixed(2)+'</span></div>';
+  h+='<div class="nm-meta">'+when+'<span class="nm-src">'+esc(src)+'</span></div>';
+  if(txt)h+='<div class="nm-txt">'+esc(txt)+'</div>';
+  el.innerHTML=h;
+}
+function verinfo(){
+  var el=document.getElementById('verinfo');if(!el)return;
+  var gen=String(DATA.generated);if(!gen)gen='';
+  el.textContent='数据快照 '+gen+' · 每 30 秒自动检查更新';
+}
+function moods(){
+  var el=document.getElementById('moods'),ms=DATA.mood||[];
+  if(!ms.length){el.innerHTML='<div class="sub">暂无</div>';return}
+  var c={};ms.forEach(function(m){c[m.mood]=(c[m.mood]||0)+1});
+  var keys=Object.keys(c).sort(function(a,b){return c[b]-c[a]}).slice(0,8),max=c[keys[0]]||1;
+  el.innerHTML=keys.map(function(k){
+    var col=MOODC[k]||'#ff9ec4';
+    return '<div class="bar-row" data-mt="moodtype:'+esc(k)+'"><span class="nm">'+esc(k)+'</span><span class="bar"><i style="width:'+Math.round(c[k]/max*100)+'%;background:'+col+'"></i></span><span class="n">'+c[k]+'</span></div>';
+  }).join('');
+  Array.prototype.forEach.call(el.querySelectorAll('.bar-row'),function(r){
+    r.onclick=function(){
+      var k=r.getAttribute('data-mt');
+      if(hidden[k]){delete hidden[k];r.classList.remove('off')}
+      else{hidden[k]=1;r.classList.add('off')}
+      draw();
+    };
+  });
+}
+document.getElementById('dir').textContent=DATA.dir||'';
+var total=0;
+Object.keys(DATA.counts||{}).forEach(function(k){
+  var d=DATA.counts[k];
+  Object.keys(d).forEach(function(t){total+=d[t]});
+});
+total+=(DATA.mood||[]).length;
+legend();nowmood();verinfo();moods();buildNodes();resize();
+document.getElementById('total').textContent=nodes.length;
+document.getElementById('totalsub').textContent='个神经元 · 数据共 '+total+' 条 · 拖拽旋转 / 滚轮缩放 / 悬停看内容';
+function loop(){
+  if(!drag)rot+=.00035;
+  draw();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+setInterval(function(){fetch('/dsh-memory/v2/star/data',{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(d){
+  if(!d)return;
+  var cChanged=JSON.stringify(d.counts)!==JSON.stringify(DATA.counts);
+  var ms=d.mood;if(!ms)ms=[];
+  var ds=DATA.mood;if(!ds)ds=[];
+  var sig=function(a){var first=a[0];if(!first)return '|'+a.length;var id=first.id?first.id:'';return id+'|'+a.length};
+  var mChanged=sig(ms)!==sig(ds);
+  if(cChanged){location.reload();return}
+  if(mChanged)location.reload();
+}).catch(function(){})},30000);
+
+</script></body></html>
