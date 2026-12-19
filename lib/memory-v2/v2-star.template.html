@@ -607,12 +607,15 @@ function moods(){
   if(!ms.length){el.innerHTML='<div class="sub">暂无</div>';return}
   var c={};ms.forEach(function(m){c[m.mood]=(c[m.mood]||0)+1});
   var kindsN=Object.keys(c).length;
-  var head='<div class="sub" style="margin-bottom:6px">共 '+ms.length+' 条 · '+kindsN+' 种情绪</div>';
-  // 2026-12-19：原来只取前 8 种，用户要看到全部情绪
-  var keys=Object.keys(c).sort(function(a,b){return c[b]-c[a]}),max=c[keys[0]]||1;
+  // 2026-12-19：没出现过的情绪也列出来（0 次，灰显），按出现次数排前、零次排后
+  var allKinds=(DATA.moodKinds||[]).slice();
+  allKinds.forEach(function(k){if(!c[k])c[k]=0});
+  var head='<div class="sub" style="margin-bottom:6px">共 '+ms.length+' 条 · 词表 '+allKinds.length+' 种 · 出现过 '+kindsN+' 种</div>';
+  var keys=Object.keys(c).sort(function(a,b){return (c[b]||0)-(c[a]||0)||String(a).localeCompare(String(b),'zh-CN')}),max=c[keys[0]]||1;
   el.innerHTML=head+keys.map(function(k){
     var col=MOODC[k]||'#ff9ec4';
-    return '<div class="bar-row" data-mt="moodtype:'+esc(k)+'"><span class="nm">'+esc(k)+'</span><span class="bar"><i style="width:'+Math.round(c[k]/max*100)+'%;background:'+col+'"></i></span><span class="n">'+c[k]+'</span></div>';
+    var isZero=(c[k]||0)===0;
+    return '<div class="bar-row" data-mt="moodtype:'+esc(k)+'"'+(isZero?' style="opacity:.38"':'')+'><span class="nm">'+esc(k)+'</span><span class="bar"><i style="width:'+(isZero?0:Math.round(c[k]/max*100))+'%;background:'+col+'"></i></span><span class="n">'+(isZero?'0':c[k])+'</span></div>';
   }).join('');
   Array.prototype.forEach.call(el.querySelectorAll('.bar-row'),function(r){
     r.onclick=function(){
