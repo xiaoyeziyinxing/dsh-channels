@@ -78,7 +78,7 @@ var TIERS=[['shallow','浅层','近期'],['surface','表层','长时间'],['deep
 var DOMS=[['emotional','情感记忆',['#ff9ec4','#ff85ae','#f0709a','#ffb59b','#ff9a76','#c96f92']],['work','工作记忆',['#8fc4ff','#5fa9ff','#4a8fe8','#9ce0ff','#6fd8d0','#5f81bd']]];
 var COL={},NAME={};
 DOMS.forEach(function(d){TIERS.forEach(function(t,i){var k=d[0]+'/'+t[0];COL[k]=d[2][i];NAME[k]=d[1]+' · '+t[1];})});
-var MOODC={'平静':'#9fb0dc','期待':'#ffcf6b','担心':'#c79cff','惦记':'#ff9ec4','别扭':'#ffab82','寂寞':'#84a3ff','好奇':'#8fe3d0','安心':'#9ce6a8','开心':'#ffd166','感动':'#ffb3d9','羡慕':'#b8e986','心疼':'#ff85ae','闷':'#94a4cc','害羞':'#ffabc7','委屈':'#d59bff','满足':'#ffd98a','温暖':'#ffb59b','疲惫':'#a6a0d8','释然':'#8fe0c4','平和':'#9fb0dc','失落':'#8f9ac9','激动':'#ff9a76'};
+var MOODC={'傲娇':'#ff9ec4','崩溃':'#ff7a7a','焦虑':'#c79cff','信任':'#8fe3d0','平淡':'#94a4cc','低落':'#8f9ac9','兴奋':'#ffd166','得意':'#ffb347','自豪':'#ffcf6b','惊喜':'#ffe066','调皮':'#ffab82','轻松':'#9ce6a8','温柔':'#ffb59b','宠溺':'#ffb3d9','吃醋':'#ff85ae','嫌弃':'#a6a0d8','嘴硬':'#ff9ec4','孤单':'#84a3ff','想念':'#ff9ec4','无聊':'#94a4cc','慵懒':'#b8c4e0','困倦':'#a6a0d8','心累':'#a6a0d8','烦躁':'#ff8f6b','紧张':'#c79cff','纠结':'#ffab82','愧疚':'#d59bff','后悔':'#b8a0d8','不甘':'#ff9a76','撒娇':'#ffabc7','黏人':'#ffb3d9','幸福':'#ffd166','尴尬':'#b8c4e0','平静':'#9fb0dc','期待':'#ffcf6b','担心':'#c79cff','惦记':'#ff9ec4','别扭':'#ffab82','寂寞':'#84a3ff','好奇':'#8fe3d0','安心':'#9ce6a8','开心':'#ffd166','感动':'#ffb3d9','羡慕':'#b8e986','心疼':'#ff85ae','闷':'#94a4cc','害羞':'#ffabc7','委屈':'#d59bff','满足':'#ffd98a','温暖':'#ffb59b','疲惫':'#a6a0d8','释然':'#8fe0c4','平和':'#9fb0dc','失落':'#8f9ac9','激动':'#ff9a76'};
 var MOODLIST=['平静','期待','担心','惦记','别扭','寂寞','好奇','安心','开心','感动','羡慕','心疼','闷','害羞','委屈','满足','温暖','疲惫','释然','平和','失落','激动'];
 COL.mood='#ff9ec4';NAME.mood='第七层 · 情感记忆';
 
@@ -606,8 +606,11 @@ function moods(){
   if(recent.length)ms=recent;
   if(!ms.length){el.innerHTML='<div class="sub">暂无</div>';return}
   var c={};ms.forEach(function(m){c[m.mood]=(c[m.mood]||0)+1});
-  var keys=Object.keys(c).sort(function(a,b){return c[b]-c[a]}).slice(0,8),max=c[keys[0]]||1;
-  el.innerHTML=keys.map(function(k){
+  var kindsN=Object.keys(c).length;
+  var head='<div class="sub" style="margin-bottom:6px">共 '+ms.length+' 条 · '+kindsN+' 种情绪</div>';
+  // 2026-12-19：原来只取前 8 种，用户要看到全部情绪
+  var keys=Object.keys(c).sort(function(a,b){return c[b]-c[a]}),max=c[keys[0]]||1;
+  el.innerHTML=head+keys.map(function(k){
     var col=MOODC[k]||'#ff9ec4';
     return '<div class="bar-row" data-mt="moodtype:'+esc(k)+'"><span class="nm">'+esc(k)+'</span><span class="bar"><i style="width:'+Math.round(c[k]/max*100)+'%;background:'+col+'"></i></span><span class="n">'+c[k]+'</span></div>';
   }).join('');
