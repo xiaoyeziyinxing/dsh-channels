@@ -60,8 +60,8 @@ canvas:active{cursor:grabbing}
 (function(){
 try{
 var DATA=window.__WILL||__PAYLOAD__||{};
-var COLORS={mood:'#ff9ecb',thought:'#7ee0c0',wish:'#e8c88a',decision:'#5ea8ff',outcome:'#c58cff',drive:'#ffb347',motive:'#b48cff'};
-var NAMEC={mood:'心情',thought:'念头',wish:'心愿',decision:'选择',outcome:'结果',drive:'驱力',motive:'拉力'};
+var COLORS={mood:'#ff9ecb',thought:'#7ee0c0',wish:'#e8c88a',decision:'#5ea8ff',outcome:'#c58cff',drive:'#ffb347',motive:'#b48cff',plan:'#8ef0a0'};
+var NAMEC={mood:'心情',thought:'念头',wish:'心愿',decision:'选择',outcome:'结果',drive:'驱力',motive:'拉力',plan:'计划'};
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var W=0,H=0,DPR=1;
 function resize(){DPR=window.devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);}
@@ -79,7 +79,7 @@ function layout(){
   var groups={};
   nodes.forEach(function(n){if(!groups[n.kind])groups[n.kind]=[];groups[n.kind].push(n);});
   var keys=Object.keys(groups);
-  var RING={drive:70,motive:125,mood:150,wish:185,thought:215,decision:215,outcome:215};
+  var RING={drive:70,motive:125,mood:150,wish:185,plan:200,thought:215,decision:215,outcome:215};
   keys.forEach(function(k,gi){
     var arr=groups[k];var R=RING[k]||170;
     var a0=(gi/Math.max(1,keys.length))*Math.PI*2;
@@ -182,7 +182,7 @@ function draw(){
     ctx.fillStyle=col;ctx.beginPath();ctx.arc(q.sx,q.sy,r*0.8,0,Math.PI*2);ctx.fill();
     if(r>2.2||zoom>0.9){
       ctx.fillStyle='rgba(220,232,255,.75)';ctx.font='11px sans-serif';ctx.textAlign='center';
-      var lbl=n.kind==='mood'?n.value:(n.kind==='decision'?n.value:(n.kind==='wish'?'心愿':(n.kind==='thought'?'念头':((n.kind==='outcome'||n.kind==='drive'||n.kind==='motive')?n.label:''))));
+      var lbl=n.kind==='mood'?n.value:(n.kind==='decision'?n.value:(n.kind==='wish'?'心愿':(n.kind==='thought'?'念头':((n.kind==='outcome'||n.kind==='drive'||n.kind==='motive'||n.kind==='plan')?n.label:''))));
       if(lbl)ctx.fillText(String(lbl).slice(0,6),q.sx,q.sy-r*1.4-3);
     }
   });
@@ -241,6 +241,7 @@ cv.addEventListener('mousemove',function(e){
   if(n.kind==='center'){html='<div class="tc">意志中枢</div><div>她自己的选择</div>';}
   else if(n.kind==='drive'){html='<div class="tc">驱力 · '+esc(n.label)+'</div><div>对应需要：'+esc(n.need||'')+'</div><div style="color:#7d95bd">强度 '+Number(n.value).toFixed(2)+'</div>';}
   else if(n.kind==='motive'){html='<div class="tc">拉力 · '+esc(n.label)+'</div><div>'+(n.topDrive?'由「'+esc(n.topDrive)+'」推动':'')+'</div><div>做它会：'+esc(n.effect||'')+'</div><div style="color:#7d95bd">拉力 '+Number(n.value).toFixed(2)+'</div>';}
+  else if(n.kind==='plan'){html='<div class="tc">if-then 计划</div><div>'+esc(n.text||'')+'</div><div style="color:#7d95bd">'+(n.status==='done'?'已完成':'未完成')+'</div>';}
   else{
     html='<div class="tc">'+NAMEC[n.kind]+(n.value?' · '+esc(n.value):'')+' · '+fmtTime(n.at)+'</div>';
     if(n.text)html+='<div>'+esc(n.text)+'</div>';
