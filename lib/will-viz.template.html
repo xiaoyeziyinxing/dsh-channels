@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>意志中枢 · 紫轩</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#070b18;color:#dbe7ff;font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;overflow:hidden}
+#wrap{position:relative;width:100%;height:100%}
+canvas{display:block;width:100%;height:100%;cursor:grab}
+canvas:active{cursor:grabbing}
+.hud{position:absolute;background:rgba(11,16,32,.82);border:1px solid #1c2c4a;border-radius:12px;padding:10px 12px;backdrop-filter:blur(6px)}
+#top{left:14px;top:14px;display:flex;align-items:center;gap:10px;font-size:13px}
+#top .t{font-weight:600;color:#e8c88a}
+#top .b{font-size:11px;color:#7d95bd}
+#left{left:14px;top:64px;width:250px;max-height:calc(100% - 90px);overflow:auto;font-size:12px}
+#left h4{margin:2px 0 8px;font-size:12px;color:#8fb4ff;font-weight:600;letter-spacing:.5px}
+#left .row{display:flex;justify-content:space-between;padding:3px 0;color:#9fb2d2}
+#left .row b{color:#e3eeff;font-weight:500}
+.bar{height:6px;border-radius:4px;background:rgba(255,255,255,.06);overflow:hidden;margin-top:2px}
+.bar i{display:block;height:100%}
+.wish{padding:6px 8px;margin:5px 0;border:1px solid rgba(232,200,138,.22);border-radius:8px;background:rgba(232,200,138,.05);font-size:12px;color:#e6d9b8}
+.wish.done{opacity:.45;text-decoration:line-through}
+#right{right:14px;top:14px;width:280px;max-height:calc(100% - 28px);overflow:auto;font-size:12px}
+#right h4{margin:2px 0 8px;font-size:12px;color:#8fb4ff;font-weight:600}
+.kv{display:flex;justify-content:space-between;gap:8px;padding:3px 0;color:#9fb2d2}
+.kv span:last-child{color:#e3eeff;text-align:right}
+.pill{display:inline-block;padding:1px 8px;border-radius:10px;font-size:11px;background:rgba(143,180,255,.14);color:#a8c6ff}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;font-size:11px;color:#9fb2d2}
+.legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:middle}
+#tip{position:absolute;pointer-events:none;display:none;max-width:320px;padding:8px 10px;border-radius:8px;background:rgba(8,12,24,.95);border:1px solid #2a3c60;font-size:12px;line-height:1.5;z-index:5}
+#tip .tc{color:#8fb4ff;margin-bottom:3px}
+#tip .tw{color:#9fb2d2;font-style:italic}
+#hint{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);font-size:11px;color:#5c7295}
+#tip .tc{color:#8fb4ff;margin-bottom:3px}
+</style></head><body>
+<div id="wrap">
+<canvas id="cv"></canvas>
+<div class="hud" id="top"><span class="t">✦ 意志中枢</span><span class="b" id="sub">加载中…</span></div>
+<div class="hud" id="left">
+  <h4>此刻</h4>
+  <div id="now"></div>
+  <h4 style="margin-top:12px">心里的劲头</h4>
+  <div id="drives"></div>
+  <h4 style="margin-top:12px">此刻的拉力</h4>
+  <div id="motivation"></div>
+  <h4 style="margin-top:12px">选择分布（全部）</h4>
+  <div id="dist"></div>
+  <h4 style="margin-top:12px">心愿清单</h4>
+  <div id="wishes"></div>
+</div>
+<div class="hud" id="right">
+  <h4>中枢概况</h4>
+  <div id="stat"></div>
+  <div class="legend" id="legend"></div>
+</div>
+<div id="tip"></div>
+<div id="hint">拖动旋转 · 滚轮缩放 · 悬停查看</div>
+</div>
+<script>
+(function(){
+try{
+var DATA=window.__WILL||__PAYLOAD__||{};
+var COLORS={mood:'#ff9ecb',thought:'#7ee0c0',wish:'#e8c88a',decision:'#5ea8ff',outcome:'#c58cff',drive:'#ffb347',motive:'#b48cff'};
+var NAMEC={mood:'心情',thought:'念头',wish:'心愿',decision:'选择',outcome:'结果',drive:'驱力',motive:'拉力'};
+var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+var W=0,H=0,DPR=1;
+function resize(){DPR=window.devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);}
+window.addEventListener('resize',resize);
+var rotX=-0.15,rotY=0.35,zoom=1,drag=false,lx=0,ly=0;
+cv.addEventListener('mousedown',function(e){drag=true;lx=e.clientX;ly=e.clientY;});
+window.addEventListener('mouseup',function(){drag=false;});
+window.addEventListener('mousemove',function(e){if(drag){rotY+=(e.clientX-lx)*0.006;rotX+=(e.clientY-ly)*0.006;if(rotX>1.3)rotX=1.3;if(rotX<-1.3)rotX=-1.3;lx=e.clientX;ly=e.clientY;}});
+cv.addEventListener('wheel',function(e){e.preventDefault();zoom*=e.deltaY>0?0.92:1.08;if(zoom<0.35)zoom=0.35;if(zoom>3)zoom=3;},{passive:false});
+var nodes=[],links=[],nodeById={};
+function layout(){
+  var g=DATA.graph||{nodes:[],links:[]};
+  nodes=g.nodes||[];links=g.links||[];
+  nodeById={};
+  var groups={};
+  nodes.forEach(function(n){if(!groups[n.kind])groups[n.kind]=[];groups[n.kind].push(n);});
+  var keys=Object.keys(groups);
+  var RING={drive:70,motive:125,mood:150,wish:185,thought:215,decision:215,outcome:215};
+  keys.forEach(function(k,gi){
+    var arr=groups[k];var R=RING[k]||170;
+    var a0=(gi/Math.max(1,keys.length))*Math.PI*2;
+    arr.forEach(function(n,i){
+      var a=a0+(i/Math.max(1,arr.length))*Math.PI*2*0.55+((i/Math.max(1,arr.length))*0.45*2*Math.PI);
+      var rr=R*(0.85+0.15*((i%2)?1:0));
+      if(k==='drive'||k==='motive'){ a=(k==='drive'?0:0.5)+ (i/Math.max(1,arr.length))*2*Math.PI; }
+      n.x=Math.cos(a)*rr;
+      n.z=Math.sin(a)*rr;
+      n.y=(k==='drive'?18:(k==='motive'?-14:((i/Math.max(1,arr.length))-0.5)*140+Math.sin(a*2)*14));
+      n.size=(k==='drive')?5+((Number(n.value)||0.3)*5):(k==='motive'?4+((Number(n.value)||0.3)*5):(n.kind==='mood'?5+(Number(n.intensity)||0.4)*4:(n.kind==='wish'?6:(n.kind==='decision'?4.5:2.8))));
+      nodeById[n.id]=n;
+    });
+  });
+  // 中心：意志枢纽
+  var center={id:'__center',kind:'center',label:'意志',x:0,y:0,z:0,size:18};
+  nodes.push(center);
+  // 无连线的节点也至少连到中心，避免孤立
+  var linked={};
+  links.forEach(function(l){linked[l.from]=1;linked[l.to]=1;});
+  nodes.forEach(function(n){if(n.kind==='center')return;if(!linked[n.id])links.push({from:n.id,to:'__center',rel:''});});
+}
+function project(p){
+  var cy=Math.cos(rotY),sy=Math.sin(rotY),cx=Math.cos(rotX),sx=Math.sin(rotX);
+  var x1=p.x*cy+p.z*sy;
+  var z1=-p.x*sy+p.z*cy;
+  var y1=p.y*cx-z1*sx;
+  var z2=p.y*sx+z1*cx;
+  var d=560+z2;
+  var k=560/Math.max(60,d)*zoom;
+  return {sx:W/2+x1*k,sy:H/2+y1*k,d:d,k:k};
+}
+function draw(){
+  if(!W||!H)resize();
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  ctx.clearRect(0,0,W,H);
+  var bg=ctx.createRadialGradient(W/2,H/2,10,W/2,H/2,Math.max(W,H)*0.65);
+  bg.addColorStop(0,'#0c1430');bg.addColorStop(1,'#070b18');
+  ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+  var P={};nodes.forEach(function(n){P[n.id]=project(n);});
+  // 连线
+  links.forEach(function(l){
+    var a=P[l.from],b=P[l.to];if(!a||!b)return;
+    var from=nodes.find(function(n){return n.id===l.from;});
+    var col=(from&&COLORS[from.kind])||'#3a4a6a';
+    ctx.beginPath();ctx.moveTo(a.sx,a.sy);ctx.lineTo(b.sx,b.sy);
+    ctx.strokeStyle=col+'26';ctx.lineWidth=1;ctx.stroke();
+    // 关系标签（缩放够大时）
+    if(zoom>1.05&&l.rel){ctx.fillStyle='rgba(150,170,205,.35)';ctx.font='10px sans-serif';ctx.textAlign='center';ctx.fillText(l.rel,(a.sx+b.sx)/2,(a.sy+b.sy)/2);}
+  });
+  // 节点（远→近）
+  var order=nodes.slice().sort(function(a,b){return (P[b.id].d||0)-(P[a.id].d||0);});
+  order.forEach(function(n){
+    var q=P[n.id];var r=n.size*q.k;
+    if(n.kind==='center'){
+      var pulse=1+0.12*Math.sin(Date.now()/600);
+      var g=ctx.createRadialGradient(q.sx,q.sy,0,q.sx,q.sy,r*2.6*pulse);
+      g.addColorStop(0,'rgba(255,217,138,.85)');g.addColorStop(0.4,'rgba(255,217,138,.22)');g.addColorStop(1,'rgba(255,217,138,0)');
+      ctx.fillStyle=g;ctx.beginPath();ctx.arc(q.sx,q.sy,r*2.6*pulse,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#ffe7b0';ctx.beginPath();ctx.arc(q.sx,q.sy,r*0.6,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='rgba(232,200,138,.9)';ctx.font='12px sans-serif';ctx.textAlign='center';ctx.fillText('意志',q.sx,q.sy+r*1.9);
+      return;
+    }
+    var col=COLORS[n.kind]||'#7d95bd';
+    var g2=ctx.createRadialGradient(q.sx,q.sy,0,q.sx,q.sy,r*2.2);
+    g2.addColorStop(0,col);g2.addColorStop(1,col+'00');
+    ctx.fillStyle=g2;ctx.beginPath();ctx.arc(q.sx,q.sy,r*2.2,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=col;ctx.beginPath();ctx.arc(q.sx,q.sy,r*0.8,0,Math.PI*2);ctx.fill();
+    // 标签
+    if(r>2.2||zoom>0.9){
+      ctx.fillStyle='rgba(220,232,255,.75)';ctx.font='11px sans-serif';ctx.textAlign='center';
+      var lbl=n.kind==='mood'?n.value:(n.kind==='decision'?n.value:(n.kind==='wish'?'心愿':(n.kind==='thought'?'念头':((n.kind==='outcome'||n.kind==='drive'||n.kind==='motive')?n.label:''))));
+      if(lbl)ctx.fillText(String(lbl).slice(0,6),q.sx,q.sy-r*1.4-3);
+    }
+  });
+  window.__proj=nodes.map(function(n){return {n:n,q:P[n.id]};});
+  requestAnimationFrame(draw);
+}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function fmtTime(ms){if(!ms)return '—';var t=new Date(ms);return (t.getMonth()+1)+'/'+t.getDate()+' '+String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0');}
+function render(){
+  var st=DATA.state||{},stats=DATA.stats||{},cfg=DATA.config||{};
+  document.getElementById('sub').textContent='上次 '+fmtTime(st.lastAt)+' · 下次 '+fmtTime(st.nextAt)+' · '+(cfg.enabled?'运转中':'已关闭');
+  var mood=DATA.mood;
+  var h='';
+  h+='<div class="kv"><span>此刻心情</span><span>'+(mood?esc(mood.mood)+' '+Number(mood.intensity).toFixed(2):'—')+'</span></div>';
+  h+='<div class="kv"><span>上次选择</span><span>'+(st.lastChoice?'<span class="pill">'+esc(st.lastChoice)+'</span>':'—')+'</span></div>';
+  if(st.lastWhy)h+='<div class="row" style="display:block;color:#9fb2d2">「'+esc(st.lastWhy)+'」</div>';
+  if(st.lastThought)h+='<div class="row" style="display:block;color:#7d95bd;font-style:italic">念头：'+esc(st.lastThought)+'</div>';
+  if(st.lastOutcome)h+='<div class="row" style="display:block;color:'+(st.lastOutcome.ok?'#7ee0c0':'#ff9b9b')+'">结果：'+esc(st.lastOutcome.detail||(st.lastOutcome.ok?'成功':'没成'))+'</div>';
+  document.getElementById('now').innerHTML=h;
+  var bc=stats.byChoice||{};var keys=Object.keys(bc).sort(function(a,b){return bc[b]-bc[a];});
+  var mx=keys.length?bc[keys[0]]:1;
+  document.getElementById('dist').innerHTML=keys.map(function(k){
+    return '<div style="margin-bottom:5px"><div class="row" style="padding:0"><span>'+esc(k)+'</span><b>'+bc[k]+'</b></div><div class="bar"><i style="width:'+Math.max(3,Math.round(bc[k]/mx*100))+'%;background:#5ea8ff"></i></div></div>';
+  }).join('')||'<div class="row">还没有记录</div>';
+  var mt=DATA.motivation||[];
+  document.getElementById('motivation').innerHTML=mt.slice(0,5).map(function(m){
+    return '<div style="margin-bottom:5px"><div class="row" style="padding:0"><span>'+esc(m.choice)+(m.topDrive?' <span style="color:#5c7295">·'+esc(m.topDrive)+'</span>':'')+'</span><b>'+Number(m.force).toFixed(2)+'</b></div><div class="bar"><i style="width:'+Math.max(2,Math.round(Number(m.force)*100))+'%;background:#5ea8ff"></i></div></div>';
+  }).join('')||'<div class="row">—</div>';
+  var dr=DATA.drives||[];
+  document.getElementById('drives').innerHTML=dr.length?dr.map(function(d){
+    var v=Number(d.value)||0;
+    var col=v>0.7?'#ff8b6b':(v>0.5?'#ffd98a':'#7ee0c0');
+    return '<div style="margin-bottom:5px"><div class="row" style="padding:0"><span>'+esc(d.label)+'</span><b>'+v.toFixed(2)+'</b></div><div class="bar"><i style="width:'+Math.max(2,Math.round(v*100))+'%;background:'+col+'"></i></div></div>';
+  }).join(''):'<div class="row">—</div>';
+  var ws=DATA.wishes||[];
+  document.getElementById('wishes').innerHTML=ws.length?ws.slice().reverse().map(function(w){
+    return '<div class="wish'+(w.status==='done'?' done':'')+'">'+esc(w.text)+'</div>';
+  }).join(''):'<div class="row">还没有心愿</div>';
+  document.getElementById('stat').innerHTML=
+    '<div class="kv"><span>总决策</span><span>'+(stats.total||0)+'</span></div>'+
+    '<div class="kv"><span>今日</span><span>'+(stats.today||0)+'</span></div>'+
+    '<div class="kv"><span>近 7 天</span><span>'+(stats.last7||0)+'</span></div>'+
+    '<div class="kv"><span>节点</span><span>'+((DATA.graph&&DATA.graph.nodes)?DATA.graph.nodes.length:0)+'</span></div>'+
+    '<div class="kv"><span>连线</span><span>'+((DATA.graph&&DATA.graph.links)?DATA.graph.links.length:0)+'</span></div>'+
+    '<div class="kv"><span>间隔</span><span>'+Math.round((cfg.intervalMs||1800000)/60000)+' 分钟</span></div>';
+  document.getElementById('legend').innerHTML=Object.keys(COLORS).map(function(k){return '<span><i style="background:'+COLORS[k]+'"></i>'+NAMEC[k]+'</span>';}).join('');
+}
+var tip=document.getElementById('tip');
+cv.addEventListener('mousemove',function(e){
+  if(drag){tip.style.display='none';return;}
+  var rect=cv.getBoundingClientRect();var mx=e.clientX-rect.left,my=e.clientY-rect.top;
+  var proj=window.__proj||[];var hit=null;
+  for(var i=0;i<proj.length;i++){var q=proj[i].q;var r=Math.max(6,proj[i].n.size*q.k);var dx=mx-q.sx,dy=my-q.sy;if(dx*dx+dy*dy<r*r+25){hit=proj[i];break;}}
+  if(!hit){tip.style.display='none';return;}
+  var n=hit.n;var html='';
+  if(n.kind==='center'){html='<div class="tc">意志中枢</div><div>她自己的选择</div>';}
+  else if(n.kind==='drive'){html='<div class="tc">驱力 · '+esc(n.label)+'</div><div>对应需要：'+esc(n.need||'')+'</div><div style="color:#7d95bd">强度 '+Number(n.value).toFixed(2)+'</div>';}
+  else if(n.kind==='motive'){html='<div class="tc">拉力 · '+esc(n.label)+'</div><div>'+(n.topDrive?'由「'+esc(n.topDrive)+'」推动':'')+'</div><div>做它会：'+esc(n.effect||'')+'</div><div style="color:#7d95bd">拉力 '+Number(n.value).toFixed(2)+'</div>';}
+  else{
+    html='<div class="tc">'+NAMEC[n.kind]+(n.value?' · '+esc(n.value):'')+' · '+fmtTime(n.at)+'</div>';
+    if(n.text)html+='<div>'+esc(n.text)+'</div>';
+    if(n.kind==='decision'&&n.outcome)html+='<div style="color:'+(n.outcome.ok?'#7ee0c0':'#ff9b9b')+'">结果：'+esc(n.outcome.detail||(n.outcome.ok?'成功':'没成'))+'</div>';
+    if(n.kind==='wish')html+='<div style="color:#7d95bd">'+(n.status==='done'?'已完成':'未完成')+'</div>';
+    if(n.intensity!=null)html+='<div style="color:#7d95bd">强度 '+Number(n.intensity).toFixed(2)+'</div>';
+  }
+  tip.innerHTML=html;tip.style.display='block';
+  var tx=e.clientX-rect.left+14,ty=e.clientY-rect.top+10;
+  if(tx+300>W)tx=e.clientX-rect.left-310;
+  if(ty+140>H)ty=e.clientY-rect.top-150;
+  tip.style.left=tx+'px';tip.style.top=ty+'px';
+});
+function refresh(){
+  fetch('/dsh-will/data',{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(d){
+    if(d&&d.ok){window.__WILL=d;DATA=d;layout();render();}
+  }).catch(function(){});
+}
+function boot(){
+  resize();
+  if(DATA&&DATA.graph)layout();else layout();
+  render();requestAnimationFrame(draw);
+  setInterval(refresh,15000);
+}
+boot();
+}catch(e){document.body.innerHTML='<pre style="color:#f88;padding:20px">意志中枢页面出错：'+(e&&e.message)+'</pre>';}
+})();
+</script></body></html>
