@@ -589,7 +589,11 @@ function nowmood(){
   var when=new Date(at).toLocaleString('zh-CN')+'（'+Math.max(0,Math.round((Date.now()-at)/60000))+' 分钟前）';
   var h='<div><span class="nm-mood" style="color:'+col+'">'+esc(pick.mood)+'</span><span class="nm-int">强度 '+inten.toFixed(2)+'</span></div>';
   h+='<div class="nm-meta">'+when+'<span class="nm-src">'+esc(src)+'</span></div>';
-  if(txt)h+='<div class="nm-txt">'+esc(txt)+'</div>';
+  // 2026-12-22：跟设置页心情卡一样两栏——原因(带来源类型)/心里在想，来自共用模块；情感记忆本身只存情绪。
+  var mc=DATA.moodContext;
+  if(mc&&mc.cause)h+='<div class="nm-txt"><b>原因'+(mc.kind?' · '+esc(mc.kind):'')+'</b><br>'+esc(mc.cause)+'</div>';
+  if(mc&&mc.thought)h+='<div class="nm-txt"><b>心里在想</b><br>'+esc(mc.thought)+'</div>';
+  if(!mc&&raw)h+='<div class="nm-txt">'+esc(txt)+'</div>';
   el.innerHTML=h;
 }
 function verinfo(){
