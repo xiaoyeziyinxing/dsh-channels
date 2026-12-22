@@ -91,6 +91,7 @@ function layout(){
       n.z=Math.sin(a)*rr;
       n.y=(k==='drive'?18:(k==='motive'?-14:((i/Math.max(1,arr.length))-0.5)*140+Math.sin(a*2)*14));
       n.size=(k==='drive')?5+((Number(n.value)||0.3)*5):(k==='motive'?4+((Number(n.value)||0.3)*5):(n.kind==='mood'?5+(Number(n.intensity)||0.4)*4:(n.kind==='wish'?6:(n.kind==='decision'?4.5:2.8))));
+      n._ph=Math.random();
       nodeById[n.id]=n;
     });
   });
@@ -114,41 +115,71 @@ function project(p){
 }
 function draw(){
   if(!W||!H)resize();
+  var t=performance.now()*.001;
   ctx.setTransform(DPR,0,0,DPR,0,0);
   ctx.clearRect(0,0,W,H);
   var bg=ctx.createRadialGradient(W/2,H/2,10,W/2,H/2,Math.max(W,H)*0.65);
   bg.addColorStop(0,'#0c1430');bg.addColorStop(1,'#070b18');
   ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
-  var P={};nodes.forEach(function(n){P[n.id]=project(n);});
-  // 连线
-  links.forEach(function(l){
+  // 远景星尘
+  for(var s=0;s<90;s++){
+    var sx=(s*137.3)%W, sy=(s*79.7)%H;
+    var tw=.15+.35*(.5+.5*Math.sin(t*.7+s*1.7));
+    ctx.fillStyle='rgba(150,180,230,'+tw.toFixed(3)+')';
+    ctx.beginPath();ctx.arc(sx,sy,0.8,0,6.283);ctx.fill();
+  }
+  if(!drag)rotY+=0.0006;
+  // 节点加漂移后投影
+  var P={};
+  nodes.forEach(function(n){
+    var ph=n._ph||0;
+    var dr=5+2*Math.sin(t*.7+ph*6.283);
+    var dx=Math.cos(ph*3.1)*dr, dy=Math.sin(ph*2.7)*dr*.7, dz=Math.sin(ph*1.9)*dr;
+    P[n.id]=project({x:n.x+dx,y:n.y+dy,z:n.z+dz});
+  });
+  // 连线（呼吸微光 + 沿线的光点）
+  links.forEach(function(l,k){
     var a=P[l.from],b=P[l.to];if(!a||!b)return;
     var from=nodes.find(function(n){return n.id===l.from;});
     var col=(from&&COLORS[from.kind])||'#3a4a6a';
-    ctx.beginPath();ctx.moveTo(a.sx,a.sy);ctx.lineTo(b.sx,b.sy);
-    ctx.strokeStyle=col+'26';ctx.lineWidth=1;ctx.stroke();
-    // 关系标签（缩放够大时）
+    var breathe=.55+.45*Math.sin(t*1.5+k*.7);
+    ctx.globalAlpha=breathe*.55;
+    ctx.strokeStyle=col;ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(a.sx,a.sy);ctx.lineTo(b.sx,b.sy);ctx.stroke();
+    ctx.globalAlpha=1;
+    var f=(t*.35+k*.17)%1;
+    var mx=a.sx+(b.sx-a.sx)*f, my=a.sy+(b.sy-a.sy)*f;
+    ctx.fillStyle=col;ctx.globalAlpha=.7*Math.sin(f*3.14159);
+    ctx.beginPath();ctx.arc(mx,my,1.6,0,6.283);ctx.fill();
+    ctx.globalAlpha=1;
     if(zoom>1.05&&l.rel){ctx.fillStyle='rgba(150,170,205,.35)';ctx.font='10px sans-serif';ctx.textAlign='center';ctx.fillText(l.rel,(a.sx+b.sx)/2,(a.sy+b.sy)/2);}
   });
   // 节点（远→近）
   var order=nodes.slice().sort(function(a,b){return (P[b.id].d||0)-(P[a.id].d||0);});
   order.forEach(function(n){
     var q=P[n.id];var r=n.size*q.k;
+    var pulse=.8+.2*Math.sin(t*1.6+(n._ph||0)*6.283);
+    r*=pulse;
     if(n.kind==='center'){
-      var pulse=1+0.12*Math.sin(Date.now()/600);
-      var g=ctx.createRadialGradient(q.sx,q.sy,0,q.sx,q.sy,r*2.6*pulse);
+      var g=ctx.createRadialGradient(q.sx,q.sy,0,q.sx,q.sy,r*2.6);
       g.addColorStop(0,'rgba(255,217,138,.85)');g.addColorStop(0.4,'rgba(255,217,138,.22)');g.addColorStop(1,'rgba(255,217,138,0)');
-      ctx.fillStyle=g;ctx.beginPath();ctx.arc(q.sx,q.sy,r*2.6*pulse,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle=g;ctx.beginPath();ctx.arc(q.sx,q.sy,r*2.6,0,Math.PI*2);ctx.fill();
       ctx.fillStyle='#ffe7b0';ctx.beginPath();ctx.arc(q.sx,q.sy,r*0.6,0,Math.PI*2);ctx.fill();
       ctx.fillStyle='rgba(232,200,138,.9)';ctx.font='12px sans-serif';ctx.textAlign='center';ctx.fillText('意志',q.sx,q.sy+r*1.9);
+      for(var m=0;m<3;m++){
+        var ang=t*.9+m*2.094;
+        var ox=q.sx+Math.cos(ang)*r*3.2, oy=q.sy+Math.sin(ang)*r*2.2;
+        ctx.fillStyle='rgba(255,225,160,.5)';ctx.beginPath();ctx.arc(ox,oy,1.5,0,6.283);ctx.fill();
+      }
       return;
     }
     var col=COLORS[n.kind]||'#7d95bd';
     var g2=ctx.createRadialGradient(q.sx,q.sy,0,q.sx,q.sy,r*2.2);
     g2.addColorStop(0,col);g2.addColorStop(1,col+'00');
+    ctx.globalAlpha=.75;
     ctx.fillStyle=g2;ctx.beginPath();ctx.arc(q.sx,q.sy,r*2.2,0,Math.PI*2);ctx.fill();
+    ctx.globalAlpha=1;
     ctx.fillStyle=col;ctx.beginPath();ctx.arc(q.sx,q.sy,r*0.8,0,Math.PI*2);ctx.fill();
-    // 标签
     if(r>2.2||zoom>0.9){
       ctx.fillStyle='rgba(220,232,255,.75)';ctx.font='11px sans-serif';ctx.textAlign='center';
       var lbl=n.kind==='mood'?n.value:(n.kind==='decision'?n.value:(n.kind==='wish'?'心愿':(n.kind==='thought'?'念头':((n.kind==='outcome'||n.kind==='drive'||n.kind==='motive')?n.label:''))));
