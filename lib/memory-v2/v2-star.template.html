@@ -27,6 +27,16 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;background:rad
 .bar-row{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:11px;cursor:pointer;border-radius:6px;padding:1px 3px;transition:opacity .15s,background .15s}
 .bar-row:hover{background:rgba(140,165,235,.08)}
 .bar-row.off{opacity:.3}
+.bar-row.sel{background:rgba(140,165,235,.18);box-shadow:inset 0 0 0 1px rgba(150,175,255,.25)}
+.mnode{display:flex;align-items:center;gap:8px;padding:7px 9px;margin:5px 0;border-radius:9px;background:rgba(255,255,255,.04);border:1px solid rgba(150,175,255,.10);cursor:pointer;font-size:11.5px;transition:background .15s}
+.mnode:hover{background:rgba(140,165,235,.14)}
+.mnode.on{background:rgba(140,165,235,.20);border-color:rgba(150,175,255,.35)}
+.mnode .md{width:8px;height:8px;border-radius:50%;flex:none;box-shadow:0 0 9px currentColor}
+.mnode .mt{flex:1;color:#dfe7fb;word-break:break-word}
+.mnode .mi{color:var(--dim);font-size:10px;flex:none}
+.detail-cause{margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(140,165,235,.10);font-size:12px;line-height:1.65;color:#c8d4f4}
+.detail-thought{margin-top:6px;padding:8px 10px;border-radius:8px;background:rgba(255,158,196,.10);font-size:12px;line-height:1.65;color:#c8d4f4}
+.detail-k{font-size:10px;letter-spacing:1px;color:#8fa1cc;margin-bottom:2px}
 .bar-row .nm{width:40px;flex:none;color:#c3cdea;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bar{flex:1;height:4px;border-radius:999px;background:rgba(150,175,255,.10);overflow:hidden}
 .bar i{display:block;height:100%;border-radius:999px;opacity:.85}
@@ -188,7 +198,8 @@ function buildNodes(){
       var sink=cl(age/150,0,1)*64;
       all.push({
         it:{id:mo.id||('mood-'+idx),text:mo.text||mo.mood,mood:mo.mood,createdAt:mo.createdAt,
-            intensity:mo.intensity,source:mo.source,keywords:mo.keywords||[],_mood:1},
+            intensity:mo.intensity,source:mo.source,keywords:mo.keywords||[],_mood:1,
+            cause:mo.cause||'',thought:mo.thought||''},
         _layer:'mood',_mt:'moodtype:'+c.k,_color:MOODC[c.k]||'#ff9ec4',
         _x:c.x+lx,_y:c.y+ly-sink,_z:c.z+lz,
         _size:1.55+inten*3.2,_a0:.42+inten*.34+rec*.22,
@@ -534,6 +545,32 @@ cv.addEventListener('wheel',function(e){
 },{passive:false});
 cv.addEventListener('click',function(e){var hit=pick(e);tip.style.display='none';showDetail(hit)});
 function esc(s){return String(s==null?'':s).replace(/[&<>]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;'}[c]})}
+function showMoodNodes(kind){
+  selKind=kind;
+  var d=document.getElementById('detail'),ms=(DATA.mood||[]).filter(function(m){return String(m.mood||'')===String(kind)});
+  ms.sort(function(a,b){return (b.createdAt||0)-(a.createdAt||0)});
+  var col=MOODC[kind]||'#ff9ec4';
+  var h='<div class="sec-t" style="margin-bottom:6px">'+esc(kind)+' · '+ms.length+' 个节点</div>';
+  if(!ms.length){h+='<div class="sub">这个情绪还没有记录。</div>';d.innerHTML=h;return}
+  h+=ms.slice(0,120).map(function(mo,i){
+    var iv=Number(mo.intensity);if(!isFinite(iv))iv=.5;
+    var t=new Date(mo.createdAt||Date.now());
+    var lab=(mo.cause?String(mo.cause).slice(0,22):(mo.text?String(mo.text).replace(/^弱信号·/,'').replace(/^[「"]/,'').slice(0,22):'—'));
+    return '<div class="mnode" data-mi="'+i+'"><span class="md" style="color:'+col+';background:'+col+'"></span><span class="mt">'+esc(lab)+'</span><span class="mi">'+iv.toFixed(2)+' · '+(t.getMonth()+1)+'/'+t.getDate()+'</span></div>';
+  }).join('');
+  d.innerHTML=h;
+  Array.prototype.forEach.call(d.querySelectorAll('.mnode'),function(el){
+    el.onclick=function(){
+      var i2=Number(el.getAttribute('data-mi'));
+      var mo=ms[i2];if(!mo)return;
+      Array.prototype.forEach.call(d.querySelectorAll('.mnode'),function(x){x.classList.remove('on')});
+      el.classList.add('on');
+      // 构造与 buildNodes 同形的节点给 showDetail
+      showDetail({it:{id:mo.id||'',text:mo.text||mo.mood,mood:mo.mood,createdAt:mo.createdAt,intensity:mo.intensity,source:mo.source,keywords:[],_mood:1,cause:mo.cause||'',thought:mo.thought||''},_layer:'mood',_color:col});
+    };
+  });
+}
+var selKind=null;
 function showDetail(n){
   sel=n;
   var d=document.getElementById('detail');
@@ -543,8 +580,16 @@ function showDetail(n){
   h+='<div class="m">'+NAME[n._layer]+' · '+new Date(it.createdAt||Date.now()).toLocaleString('zh-CN')+'</div>';
   if(it._mood){
     var iv=Number(it.intensity);if(!isFinite(iv))iv=.5;
-    h+='<div class="m">第七层 · 情感记忆 · 情绪：'+esc(it.mood)+' · 强度 '+iv.toFixed(2)+'</div>';
-    if(it.source)h+='<div class="m">来源：'+esc(it.source)+'</div>';
+    var hd='<div class="node" style="border-color:'+col+'">';
+    hd+='<div style="font-size:18px;font-weight:700;color:'+col+'">'+esc(it.mood)+'<span class="m" style="margin-left:6px">强度 '+iv.toFixed(2)+'</span></div>';
+    hd+='<div class="m">'+new Date(it.createdAt||Date.now()).toLocaleString('zh-CN')+'</div>';
+    // 2026-12-22：情绪节点详情=原因+心里想法（自主心情自带；对话触发的靠时间戳关联）
+    if(it.cause)hd+='<div class="detail-cause"><div class="detail-k">原因</div>'+esc(it.cause)+'</div>';
+    if(it.thought)hd+='<div class="detail-thought"><div class="detail-k">心里在想</div>'+esc(it.thought)+'</div>';
+    if(!it.cause&&!it.thought&&it.text)hd+='<div class="detail-cause"><div class="detail-k">当时</div>'+esc(it.text)+'</div>';
+    if(it.source)hd+='<div class="m">来源：'+esc(it.source)+'</div>';
+    hd+='</div>';
+    d.innerHTML=hd;draw();return;
   }else if(it.mood)h+='<div class="m">当时心情：'+esc(it.mood)+'</div>';
   if(it.encrypted)h+='<div class="m">🔒 加密保存，用时才取</div>';
   if(!it._mood&&it.keywords&&it.keywords.length)h+='<div>'+it.keywords.slice(0,10).map(function(k){return '<span class="tag">'+esc(k)+'</span>'}).join('')+'</div>';
@@ -621,12 +666,14 @@ function moods(){
     var isZero=(c[k]||0)===0;
     return '<div class="bar-row" data-mt="moodtype:'+esc(k)+'"'+(isZero?' style="opacity:.38"':'')+'><span class="nm">'+esc(k)+'</span><span class="bar"><i style="width:'+(isZero?0:Math.round(c[k]/max*100))+'%;background:'+col+'"></i></span><span class="n">'+(isZero?'0':c[k])+'</span></div>';
   }).join('');
+  // 2026-12-22：点情绪标签 → 右侧列出该情绪的节点（再点节点看原因/心里想法）。
   Array.prototype.forEach.call(el.querySelectorAll('.bar-row'),function(r){
     r.onclick=function(){
       var k=r.getAttribute('data-mt');
-      if(hidden[k]){delete hidden[k];r.classList.remove('off')}
-      else{hidden[k]=1;r.classList.add('off')}
-      draw();
+      var kind=String(k).replace(/^moodtype:/,'');
+      Array.prototype.forEach.call(el.querySelectorAll('.bar-row'),function(x){x.classList.remove('sel')});
+      r.classList.add('sel');
+      showMoodNodes(kind);
     };
   });
 }
