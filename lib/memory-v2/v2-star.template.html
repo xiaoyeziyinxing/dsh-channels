@@ -74,6 +74,7 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;background:rad
 <div id="legend"></div>
 <div class="section"><div class="sec-t">当前情绪</div><div id="nowmood" class="nowmood"><div class="sub">读取中…</div></div><div class="vertd" id="verinfo"></div></div>
 <div class="section"><div class="sec-t">第七层 · 情绪分布（近7天）</div><div id="moods"></div></div>
+<div class="section"><div class="sec-t">主人的情绪 · 独立记录（近7天）</div><div id="ownermoods"><div class="sub">读取中…</div></div></div>
 <div class="hint">关键层已加密，星图只显示条数。<br>数据全在本地，<b>不联网</b>。</div>
 </div>
 <div id="right" class="panel"><div class="sec-t">节点详情</div><div id="detail"><div class="empty"><div class="orb"></div><div class="t">点一个神经元看全文</div><div class="s">拖动旋转 · 滚轮缩放</div></div></div></div>
@@ -677,6 +678,42 @@ function moods(){
     };
   });
 }
+function ownerMoods(){
+  var el=document.getElementById('ownermoods'),om=DATA.ownerMood||{};
+  var items=om.items||[],dist=om.dist||{};
+  var keys=Object.keys(dist).sort(function(x,y){return dist[y]-dist[x]});
+  if(!items.length){el.innerHTML='<div class="sub">暂无主人情绪记录。</div>';return}
+  var max=keys.length?dist[keys[0]]:1;
+  var h='<div class="sub" style="margin-bottom:6px">共 '+om.total+' 条 · 近7天 '+keys.reduce(function(s,k){return s+dist[k]},0)+' 条 · '+keys.length+' 种</div>';
+  h+=keys.map(function(k){
+    return '<div class="bar-row" data-om="owner:'+esc(k)+'"><span class="nm">'+esc(k)+'</span><span class="bar"><i style="width:'+Math.max(2,Math.round(dist[k]/max*100))+'%;background:#e8c88a"></i></span><span class="n">'+dist[k]+'</span></div>';
+  }).join('');
+  var lt=items[items.length-1];
+  h+='<div class="sub" style="margin-top:6px">最新：'+esc(lt.mood)+(lt.text?'（'+esc(String(lt.text).slice(0,18))+'）':'')+'</div>';
+  el.innerHTML=h;
+  Array.prototype.forEach.call(el.querySelectorAll('.bar-row'),function(r){
+    r.onclick=function(){
+      var kind=String(r.getAttribute('data-om')).replace(/^owner:/,'');
+      var ms=items.filter(function(m){return m.mood===kind}).slice().reverse();
+      var col='#e8c88a';
+      var h2='<div class="sec-t" style="margin-bottom:6px">主人的 '+esc(kind)+' · '+ms.length+' 条</div>';
+      h2+=ms.slice(0,80).map(function(mo,i){
+        var t=new Date(mo.createdAt||Date.now());
+        return '<div class="mnode" data-mi="'+i+'"><span class="md" style="color:'+col+';background:'+col+'"></span><span class="mt">'+esc((mo.text||'—').slice(0,22))+'</span><span class="mi">'+(mo.intensity!=null?Number(mo.intensity).toFixed(2):'')+' · '+(t.getMonth()+1)+'/'+t.getDate()+'</span></div>';
+      }).join('');
+      document.getElementById('detail').innerHTML=h2;
+      Array.prototype.forEach.call(document.getElementById('detail').querySelectorAll('.mnode'),function(el){
+        el.onclick=function(){
+          var mo=ms[Number(el.getAttribute('data-mi'))];
+          if(!mo)return;
+          Array.prototype.forEach.call(document.getElementById('detail').querySelectorAll('.mnode'),function(x){x.classList.remove('on')});
+          el.classList.add('on');
+          showDetail({it:{id:mo.id||'',text:mo.text||mo.mood,mood:mo.mood,createdAt:mo.createdAt,intensity:mo.intensity,source:mo.source||'owner-mood',keywords:[],_mood:1,cause:'',thought:''},_layer:'mood',_color:col});
+        };
+      });
+    };
+  });
+}
 document.getElementById('dir').textContent=DATA.dir||'';
 var total=0;
 Object.keys(DATA.counts||{}).forEach(function(k){
@@ -684,7 +721,7 @@ Object.keys(DATA.counts||{}).forEach(function(k){
   Object.keys(d).forEach(function(t){total+=d[t]});
 });
 total+=(DATA.mood||[]).length;
-legend();nowmood();verinfo();moods();buildNodes();resize();
+legend();nowmood();verinfo();moods();ownerMoods();buildNodes();resize();
 document.getElementById('total').textContent=nodes.length;
 document.getElementById('totalsub').textContent='个神经元 · 数据共 '+total+' 条 · 拖拽旋转 / 滚轮缩放 / 悬停看内容';
 function loop(){
