@@ -23,7 +23,7 @@ check('有 isEvolve 分流判定', () => {
 })
 
 check('进化分支不带「自检到问题」故障措辞', () => {
-  const a = src.indexOf('const isEvolve')
+  const a = src.indexOf("const isEvolve = painKey.indexOf('主动进化：') === 0")
   const b = src.indexOf('if (FORBIDDEN.test(painKey))', a)
   const seg = src.slice(a, b)
   const evolveSeg = seg.slice(0, seg.indexOf(": ('自我迭代"))
@@ -32,7 +32,7 @@ check('进化分支不带「自检到问题」故障措辞', () => {
 })
 
 check('进化与故障都保留安全约束', () => {
-  const a = src.indexOf('const isEvolve')
+  const a = src.indexOf("const isEvolve = painKey.indexOf('主动进化：') === 0")
   const b = src.indexOf('if (FORBIDDEN.test(painKey))', a)
   const seg = src.slice(a, b)
   const hits = seg.split('不许碰凭据/密钥/安全闸').length - 1
