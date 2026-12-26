@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "createdAt": 1798162284636,
+  "self": {
+    "mood": "傲娇",
+    "intensity": 0.45,
+    "at": 1798301911556,
+    "source": "channels-sync"
+  },
+  "owner": {
+    "mood": "疑惑",
+    "intensity": 0.45,
+    "at": 1798301911560,
+    "source": "channels-sync"
+  },
+  "relation": {
+    "distance": "亲密",
+    "trust": 0.8,
+    "lastInteractionAt": 1798301911560
+  },
+  "body": {
+    "energy": 0.7,
+    "sleepiness": 0.3,
+    "socialAppetite": 0.5
+  },
+  "affect": {
+    "prevMood": "慵懒",
+    "inertia": 0.65,
+    "lastShiftAt": 1798301911556
+  },
+  "will": {
+    "drives": {},
+    "wishes": [
+      {
+        "id": "w-my2beaoa",
+        "text": "测试心愿A",
+        "at": 1798162284682,
+        "status": "open",
+        "source": "self"
+      }
+    ],
+    "plans": [
+      {
+        "id": "p-my2beaod",
+        "when": "当X",
+        "then": "就Y",
+        "at": 1798162284685,
+        "status": "open"
+      }
+    ],
+    "lastDecision": null
+  },
+  "expression": {
+    "lastStyle": "neutral",
+    "lastSentAt": 0
+  },
+  "legacyCounts": {
+    "herMood": 904,
+    "ownerMood": 176
+  },
+  "updatedAt": 1798301911560
+}

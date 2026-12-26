@@ -1,0 +1,12 @@
+{"at":1798162284640,"type":"owner-mood","payload":{"from":"平静","to":"生气","source":"owner"}}
+{"at":1798162284642,"type":"self-mood","payload":{"from":"惦记","to":"惦记","damped":true,"source":"self"}}
+{"at":1798162284684,"type":"wish-add","payload":{"id":"w-my2beaoa","text":"测试心愿A"}}
+{"at":1798162284688,"type":"plan-add","payload":{"id":"p-my2beaod","when":"当X","then":"就Y"}}
+{"at":1798162423397,"type":"owner-mood","payload":{"from":"生气","to":"平静","source":"channels-sync"}}
+{"at":1798172899319,"type":"self-mood","payload":{"from":"惦记","to":"撒娇","damped":false,"source":"channels-sync"}}
+{"at":1798265118526,"type":"self-mood","payload":{"from":"撒娇","to":"傲娇","damped":false,"source":"channels-sync"}}
+{"at":1798265118531,"type":"owner-mood","payload":{"from":"平静","to":"无奈","source":"channels-sync"}}
+{"at":1798281115128,"type":"self-mood","payload":{"from":"傲娇","to":"慵懒","damped":false,"source":"channels-sync"}}
+{"at":1798281115131,"type":"owner-mood","payload":{"from":"无奈","to":"平静","source":"channels-sync"}}
+{"at":1798301911558,"type":"self-mood","payload":{"from":"慵懒","to":"傲娇","damped":false,"source":"channels-sync"}}
+{"at":1798301911562,"type":"owner-mood","payload":{"from":"平静","to":"疑惑","source":"channels-sync"}}
