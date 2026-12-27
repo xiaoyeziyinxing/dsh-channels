@@ -10,3 +10,4 @@
 {"at":1798281115131,"type":"owner-mood","payload":{"from":"无奈","to":"平静","source":"channels-sync"}}
 {"at":1798301911558,"type":"self-mood","payload":{"from":"慵懒","to":"傲娇","damped":false,"source":"channels-sync"}}
 {"at":1798301911562,"type":"owner-mood","payload":{"from":"平静","to":"疑惑","source":"channels-sync"}}
+{"at":1798347459334,"type":"self-mood","payload":{"from":"傲娇","to":"疲惫","damped":false,"source":"channels-sync"}}
