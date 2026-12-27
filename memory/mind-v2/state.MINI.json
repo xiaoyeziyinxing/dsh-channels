@@ -2,21 +2,21 @@
   "version": 1,
   "createdAt": 1798162284636,
   "self": {
-    "mood": "无奈",
+    "mood": "慵懒",
     "intensity": 0.4,
-    "at": 1798361686828,
+    "at": 1798392796744,
     "source": "channels-sync"
   },
   "owner": {
-    "mood": "疑惑",
-    "intensity": 0.45,
-    "at": 1798301911560,
+    "mood": "平静",
+    "intensity": 0.25,
+    "at": 1798392796749,
     "source": "channels-sync"
   },
   "relation": {
     "distance": "亲密",
     "trust": 0.8,
-    "lastInteractionAt": 1798301911560
+    "lastInteractionAt": 1798392796749
   },
   "body": {
     "energy": 0.7,
@@ -24,9 +24,9 @@
     "socialAppetite": 0.5
   },
   "affect": {
-    "prevMood": "疲惫",
+    "prevMood": "无奈",
     "inertia": 0.65,
-    "lastShiftAt": 1798361686828
+    "lastShiftAt": 1798392796744
   },
   "will": {
     "drives": {},
@@ -58,5 +58,5 @@
     "herMood": 904,
     "ownerMood": 176
   },
-  "updatedAt": 1798361686828
+  "updatedAt": 1798392796749
 }
