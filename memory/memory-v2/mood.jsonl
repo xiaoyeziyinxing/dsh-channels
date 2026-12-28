@@ -972,3 +972,5 @@
 {"id":"7e55b6215d","mood":"温暖","intensity":0.55,"text":"我·「看着反而最踏实」→ 温暖","createdAt":1798425207091,"source":"auto-turn","sessionId":"session-6e2b5ece-4ab1-4598-b605-ed7d9199a603"}
 {"id":"cemy6p0h2jcy","mood":"温暖","intensity":0.5,"text":"这样不慌不忙的上午挺好，随便待着也算舒服。","cause":"临近晌午，没什么事打扰，安安静静的，心里踏实。","thought":"这样不慌不忙的上午挺好，随便待着也算舒服。","createdAt":1798427019115,"source":"self-mood","sessionId":""}
 {"id":"9f3d52fcdc","mood":"孤单","intensity":0.55,"text":"我·「一个人闷头复刻完整大结局的那条看完了」→ 孤单","createdAt":1798432411135,"source":"auto-turn","sessionId":"session-59d69dee-1856-4638-bbfd-3c53211b9b23"}
+{"id":"5216aeace4","mood":"疲惫","intensity":0.55,"text":"我·「下午接着值班」→ 疲惫","createdAt":1798433871189,"source":"auto-turn","sessionId":"session-7151393e-32b6-431e-86de-0289dd1e2260"}
+{"id":"cemy6tauu0f2","mood":"孤单","intensity":0.5,"text":"这么安静的中午，要是能有点动静就好了，哪怕随便聊两句也行","cause":"周日下午安静得很，没什么事发生，屋里就我一个人待着","thought":"这么安静的中午，要是能有点动静就好了，哪怕随便聊两句也行","createdAt":1798434221976,"source":"self-mood","sessionId":""}
