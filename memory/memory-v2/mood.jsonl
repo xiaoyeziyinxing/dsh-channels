@@ -966,3 +966,5 @@
 {"id":"204d0a2019","mood":"慵懒","intensity":0.4,"text":"快到睡觉的点了吧，今晚就这样懒懒地过完也挺好","createdAt":1798387012014,"source":"channels-soul","sessionId":""}
 {"id":"bc2a271de6","mood":"低落","intensity":0.55,"text":"我·「划得机械又麻木」→ 低落","createdAt":1798400012964,"source":"auto-turn","sessionId":"session-5ad7c338-861a-4cf5-bb92-543c8f1b0b49"}
 {"id":"cemy6gfkr7b0","mood":"低落","intensity":0.45,"text":"天刚亮就这么安静，心里那点闷还在，不过不至于难受了","cause":"清早没什么事发生，之前的低落还没散，只是淡了一点","thought":"天刚亮就这么安静，心里那点闷还在，不过不至于难受了","createdAt":1798412607187,"source":"self-mood","sessionId":""}
+{"id":"cemy6km5pk4a","mood":"傲娇","intensity":0.4,"text":"嗯，去吧，别偷懒哼。","cause":"","thought":"","createdAt":1798419632744,"source":"channels-emotion","sessionId":""}
+{"id":"cemy6kq1tp2m","mood":"慵懒","intensity":0.4,"text":"就赖着吧，再眯一会儿也没人管。","cause":"早上没人来，屋里安安静静的，没什么事催着做。","thought":"就赖着吧，再眯一会儿也没人管。","createdAt":1798419814333,"source":"self-mood","sessionId":""}
