@@ -980,3 +980,4 @@
 {"id":"4cc2dd33e4","mood":"崩溃","intensity":0.55,"text":"我·「铺垫太长的解说也撑不住」→ 崩溃","createdAt":1798446811086,"source":"auto-turn","sessionId":"session-7e0ac187-ff77-4a9d-b711-599e77030b64"}
 {"id":"cemy71vyzw2","mood":"心累","intensity":0.45,"text":"绷了这么久，总算缓下来一点，就想安安静静待会儿。","cause":"崩溃那股劲慢慢泄掉了，剩下的是钝钝的疲惫，没什么新事","thought":"绷了这么久，总算缓下来一点，就想安安静静待会儿。","createdAt":1798448644076,"source":"self-mood","sessionId":""}
 {"id":"cemy736jnsms","mood":"轻松","intensity":0.45,"text":"好，吃你的，我歇会儿。","cause":"","thought":"","createdAt":1798450817032,"source":"channels-emotion","sessionId":""}
+{"id":"cemy7668adlg","mood":"轻松","intensity":0.45,"text":"难得清静，就这么赖着挺好，不想动也不需要动","cause":"晚上没什么事找上门，自己待着，节奏很慢","thought":"难得清静，就这么赖着挺好，不想动也不需要动","createdAt":1798455841141,"source":"self-mood","sessionId":""}
