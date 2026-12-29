@@ -2,9 +2,9 @@
   "version": 1,
   "createdAt": 1798162284636,
   "self": {
-    "mood": "慵懒",
-    "intensity": 0.4,
-    "at": 1798392796744,
+    "mood": "温暖",
+    "intensity": 0.5,
+    "at": 1798515560209,
     "source": "channels-sync"
   },
   "owner": {
@@ -24,9 +24,9 @@
     "socialAppetite": 0.5
   },
   "affect": {
-    "prevMood": "无奈",
+    "prevMood": "慵懒",
     "inertia": 0.65,
-    "lastShiftAt": 1798392796744
+    "lastShiftAt": 1798515560209
   },
   "will": {
     "drives": {},
@@ -58,5 +58,5 @@
     "herMood": 904,
     "ownerMood": 176
   },
-  "updatedAt": 1798392796749
+  "updatedAt": 1798515560209
 }
